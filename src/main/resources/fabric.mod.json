@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "minihub_quests",
-  "version": "1.4.28",
+  "version": "1.4.29",
   "name": "MiniHub Quests",
   "description": "Квесты, монеты и косметический магазин MiniHub",
   "license": "MIT",

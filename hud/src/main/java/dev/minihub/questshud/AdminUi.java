@@ -191,7 +191,8 @@ final class AdminUi {
         boolean hover = enabled && over(x, y, w, h);
         active = active && enabled;
         if (theme.night()) {
-            NightShell.button(g, font, x, y, w, h, label, active ? NightShell.Style.PRIMARY : NightShell.Style.PLAIN, enabled, hover);
+            NightShell.button(g, font, x, y, w, h, label, label.equals("Удалить") ? NightShell.Style.DANGER
+                : active ? NightShell.Style.PRIMARY : NightShell.Style.PLAIN, enabled, hover);
             if (hover) g.requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
             if (enabled) hit(x, y, w, h, run);
             return;
@@ -219,11 +220,8 @@ final class AdminUi {
     void sw(int x, int y, boolean on, Runnable toggle) {
         if (theme.night()) {
             boolean hover = over(x, y, 30 + font.width(on ? "вкл" : "выкл") + 6, 14);
-            g.fill(x, y, x + 30, y + 14, NightShell.BLACK);
-            g.fill(x + 2, y + 2, x + 28, y + 12, on ? NightShell.GOLD : hover ? NightShell.HOVER : NightShell.NIGHT_BG);
-            int knob = on ? x + 18 : x + 4;
-            g.fill(knob, y + 4, knob + 8, y + 10, on ? NightShell.ON_GOLD : NightShell.MUTED);
-            text(on ? "вкл" : "выкл", x + 34, y + 3, on ? NightShell.GOLD : NightShell.MUTED);
+            NightKit.toggle(g, x, y, 30, 14, on);
+            text(on ? "вкл" : "выкл", x + 34, y + 3, on ? NightShell.MINT : NightShell.MUTED);
             if (hover) g.requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
             hit(x, y, 30 + font.width(on ? "вкл" : "выкл") + 6, 14, toggle);
             return;

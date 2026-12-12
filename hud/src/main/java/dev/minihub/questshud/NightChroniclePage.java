@@ -224,7 +224,7 @@ final class NightChroniclePage implements NightSections.Page {
 
     @Override
     public boolean click(NightSections.Host host, double mx, double my, int button) {
-        return button == 0 && hits.click(mx, my);
+        return button == InputConstants.MOUSE_BUTTON_LEFT && hits.click(mx, my);
     }
 
     @Override

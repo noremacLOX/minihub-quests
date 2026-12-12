@@ -36,6 +36,17 @@ public final class QuestHud implements ClientModInitializer {
     private static KeyMapping openKey;
     /** Opens the Bingo window; only without the Bingo mod, whose own key (K) would collide. */
     private static KeyMapping bingoKey;
+    private long cardPressed;
+    private static boolean peeking;
+    static boolean peeking() { return peeking; }
+
+    static String menuKeys() {
+        var keys = new java.util.LinkedHashSet<String>();
+        for (var mapping : new KeyMapping[] {bingoKey, openKey}) {
+            if (mapping != null && !mapping.isUnbound()) keys.add(mapping.getTranslatedKeyMessage().getString());
+        }
+        return keys.isEmpty() ? "не назначена" : String.join(" / ", keys);
+    }
     private CatalogDisplay catalog = CatalogDisplay.EMPTY;
 
     /** Window options shared with other screens (null before the client is initialised). */
@@ -93,15 +104,30 @@ public final class QuestHud implements ClientModInitializer {
             bingoKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.minihub_quests_hud.open_bingo", InputConstants.KEY_B, category));
         }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            NightCelebration.tick(client);
             // own engine: the Bingo window on its own key (nothing happens while the server has no engine)
             while (bingoKey != null && bingoKey.consumeClick()) {
-                if (client.gui.screen() == null && BingoBridge.engine()) BingoHub.openWindow(client);
+                if (client.gui.screen() == null && BingoBridge.engine()) {
+                    if (options.theme().night() && BingoHub.matchRunning() && client.player != null) {
+                        if (cardPressed == 0) cardPressed = System.nanoTime();
+                    } else BingoHub.openWindow(client);
+                }
+            }
+            if (cardPressed != 0) {
+                boolean cancelled = client.gui.screen() != null || client.player == null || !BingoBridge.engine()
+                    || !BingoHub.matchRunning() || !client.isWindowActive();
+                if (cancelled || !bingoKey.isDown()) {
+                    if (!cancelled && !peeking) BingoHub.openWindow(client);
+                    cardPressed = 0;
+                    peeking = false;
+                } else peeking = System.nanoTime() - cardPressed >= 230_000_000L;
             }
             while (open.consumeClick()) {
                 if (client.gui.screen() == null) {
                     // BINGO-K: the results get K only for the 120 s after a match end, never once a new match runs
                     if (pendingResults != null && BingoHub.matchRunning()) pendingResults = null;
-                    if (pendingResults != null) openResults(client);
+                    if (options.theme().night() && BingoBridge.engine() && EngineClient.phase(dev.minihub.questwire.EngineWire.PHASE_LOBBY)) BingoHub.openWindow(client);
+                    else if (pendingResults != null) openResults(client);
                     else if (BingoHub.takeover()) BingoHub.openWindow(client); // BINGO-K: K opens the Bingo window
                     else openMenu(client);
                 }

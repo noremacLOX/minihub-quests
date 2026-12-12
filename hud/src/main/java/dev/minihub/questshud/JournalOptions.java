@@ -46,6 +46,28 @@ final class JournalOptions {
     private HintSize hint = HintSize.NORMAL;
     /** Inverted pull tab colours (open tab dark, closed ones light); read live by {@link PullTabs}. */
     private boolean invertedTabs = true;
+    enum Accent {
+        GOLD("Золото", 0xFFFFC93C, 0xFFFFD668), MINT("Мята", 0xFF4ADE80, 0xFF79ED9E),
+        SKY("Небо", 0xFF4CC2FF, 0xFF80D6FF), ROSE("Роза", 0xFFFF5D73, 0xFFFF8B9B);
+
+        final String label;
+        final int color, hover;
+        Accent(String label, int color, int hover) {
+            this.label = label;
+            this.color = color;
+            this.hover = hover;
+        }
+    }
+
+    private Accent accent = Accent.GOLD;
+    private int cellSound, winFx;
+    Accent accent() { return accent; }
+    void setAccent(Accent value) { if (accent != value) { accent = value; save(); } }
+    int cellSound() { return cellSound; }
+    int winFx() { return winFx; }
+    void setCellSound(int value) { cellSound = Math.clamp(value, 0, 3); save(); }
+    void setWinFx(int value) { winFx = Math.clamp(value, 0, 3); save(); }
+
     private MenuTheme theme = MenuTheme.NIGHT;
     /** Event plate size in percent, 5 % steps; 0 = hidden (only from old settings). Old presets migrate on load. */
     private int eventHudPercent = 100;
@@ -248,6 +270,9 @@ final class JournalOptions {
                 timeHud.align = Align.parse(saved.timeHudAlign(), timeHud.defaultAlign);
                 infoHud.align = Align.parse(saved.infoHudAlign(), infoHud.defaultAlign);
                 eventHudAlign = Align.parse(saved.eventHudAlign(), Align.LEFT);
+                if (saved.accent() != null) accent = saved.accent();
+                cellSound = Math.clamp(saved.cellSound(), 0, 3);
+                winFx = Math.clamp(saved.winFx(), 0, 3);
                 if (saved.momentCapture() != null) momentCapture = saved.momentCapture();
                 if (saved.momentRival() != null) momentRival = saved.momentRival();
                 if (saved.momentNear() != null) momentNear = saved.momentNear();
@@ -424,7 +449,7 @@ final class JournalOptions {
                     scoreHud.enabled, scoreHud.position, scoreHud.percent, timeHud.enabled, timeHud.position, timeHud.percent, eventHudOn,
                     infoHud.enabled, infoHud.position, infoHud.percent, layoutVersion, cardHud.enabled, cardHud.position, cardHud.percent,
                     scoreHud.align.name(), timeHud.align.name(), infoHud.align.name(), eventHudAlign.name(),
-                    momentCapture, momentRival, momentNear, snapMagnet)));
+                    momentCapture, momentRival, momentNear, snapMagnet, accent, cellSound, winFx)));
                 try {
                     Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                 } catch (AtomicMoveNotSupportedException ignored) {
@@ -445,5 +470,6 @@ final class JournalOptions {
                                  Boolean infoHudEnabled, HudPosition infoHudPosition, Integer infoHudPercent, Integer layoutVersion,
                                  Boolean cardHudEnabled, HudPosition cardHudPosition, Integer cardHudPercent,
                                  String scoreHudAlign, String timeHudAlign, String infoHudAlign, String eventHudAlign,
-                                 Boolean momentCapture, Boolean momentRival, Boolean momentNear, Boolean snapMagnet) {}
+                                 Boolean momentCapture, Boolean momentRival, Boolean momentNear, Boolean snapMagnet,
+                                 Accent accent, int cellSound, int winFx) {}
 }

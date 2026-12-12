@@ -30,6 +30,11 @@ final class NightShell {
     static final int LINE = 0xFF45408A;
     static final int INK = 0xFFF4F1FF;
     static final int MUTED = 0xFFA9A4D6;
+    static JournalOptions.Accent accent() {
+        var options = QuestHud.options();
+        return options == null ? JournalOptions.Accent.GOLD : options.accent();
+    }
+
     static final int GOLD = 0xFFFFC93C;
     static final int ON_GOLD = 0xFF201500;
     static final int MINT = 0xFF4ADE80;
@@ -116,14 +121,14 @@ final class NightShell {
         int gx = x + 8;
         int gy = y + (h - 8) / 2;
         for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) {
-            g.fill(gx + c * 3, gy + r * 3, gx + c * 3 + 2, gy + r * 3 + 2, GOLD);
+            g.fill(gx + c * 3, gy + r * 3, gx + c * 3 + 2, gy + r * 3 + 2, accent().color);
         }
         Component text = Component.literal("BINGO NIGHT").withStyle(ChatFormatting.BOLD);
         int tx = gx + 14;
         float s = Math.min(1f, (x + w - 4 - tx) / (float) Math.max(1, font.width(text)));
         g.pose().pushMatrix();
         g.pose().translate(tx, y + (h - 8 * s) / 2f).scale(s);
-        g.text(font, text, 0, 0, GOLD, false);
+        g.text(font, text, 0, 0, accent().color, false);
         g.pose().popMatrix();
     }
 
@@ -177,7 +182,7 @@ final class NightShell {
             if (active) {
                 g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), BLACK);
                 g.fill(box.x() + 2, box.y() + 2, box.x() + box.w() - 2, box.y() + box.h() - 2, RAISE);
-                g.fill(box.x() + 2, box.y() + 2, box.x() + 5, box.y() + box.h() - 2, GOLD);
+                g.fill(box.x() + 2, box.y() + 2, box.x() + 5, box.y() + box.h() - 2, accent().color);
                 g.fill(box.x() + 5, box.y() + 2, box.x() + box.w() - 2, box.y() + 3, HIGHLIGHT);
                 g.fill(box.x() + 5, box.y() + box.h() - 3, box.x() + box.w() - 2, box.y() + box.h() - 2, SHADE);
             } else if (hover) {
@@ -192,9 +197,13 @@ final class NightShell {
                 int off = (size - 9 * px) / 2; // centre the 9x9 fallback glyph in the icon slot
                 PullTabs.icon(g, item.icon(), ix + off, iy + off, px);
             }
-            int tx = ix + size + 5;
+            int tx = ix + size + (font.width(item.label()) > 75 ? 2 : 5);
             int right = box.x() + box.w() - 3;
-            if (keys && !item.bottom() && !item.sub() && ++top <= 9 && box.h() >= 12) {
+            if (keys && !item.bottom() && !item.sub()) top++;
+            if (NightFolder.isFolder(item.id())) {
+                g.text(font, "›", right - 5, box.y() + (box.h() - 8) / 2, active || hover ? INK : MUTED, false);
+                right -= 8;
+            } else if (keys && !item.bottom() && !item.sub() && top <= 9 && box.h() >= 12) {
                 int kx = right - 9, ky = box.y() + (box.h() - 10) / 2;
                 g.fill(kx, ky, kx + 10, ky + 10, LINE);
                 g.fill(kx + 1, ky + 1, kx + 9, ky + 9, active ? RAISE : NIGHT_BG);
@@ -219,27 +228,27 @@ final class NightShell {
         int cx = box.x() + 9;
         int cy = box.y() + box.h() / 2;
         for (int i = 0; i < 4; i++) {
-            g.fill(cx + i, cy - i - 1, cx + i + 2, cy - i, GOLD);
-            g.fill(cx + i, cy + i, cx + i + 2, cy + i + 1, GOLD);
+            g.fill(cx + i, cy - i - 1, cx + i + 2, cy - i, accent().color);
+            g.fill(cx + i, cy + i, cx + i + 2, cy + i + 1, accent().color);
         }
         int tx = box.x() + 20;
         Component text = Component.literal(label == null ? "" : label).withStyle(ChatFormatting.BOLD);
         int room = box.x() + box.w() - 3 - tx;
         float s = Math.min(1f, room / (float) Math.max(1, font.width(text)));
-        if (s < .7f) {
-            s = .7f;
+        if (s < .62f) {
+            s = .62f;
             String cut = font.plainSubstrByWidth(label, Math.max(0, Math.round(room / s) - font.width("…") - 6)) + "…";
             text = Component.literal(cut).withStyle(ChatFormatting.BOLD);
         }
         g.pose().pushMatrix();
         g.pose().translate(tx, cy - 4 * s).scale(s);
-        g.text(font, text, 0, 0, hover ? GOLD : INK, false);
+        g.text(font, text, 0, 0, hover ? accent().color : INK, false);
         g.pose().popMatrix();
         int ly = box.y() + box.h() + (2 + BACK_GAP) / 2; // middle of the gap before the first sub-section
         g.fill(box.x() + 2, ly, box.x() + box.w() - 2, ly + 1, LINE);
     }
 
-    /** Text vertically centred on cy, shrunk to 70 % and then cut with an ellipsis to fit width. */
+    /** Text vertically centred on cy, shrunk to 62 % and then cut with an ellipsis to fit width. */
     static void label(GuiGraphicsExtractor g, Font font, String text, int x, int cy, int width, int color) {
         float s = Math.min(1f, width / (float) Math.max(1, font.width(text)));
         if (s < .7f) {
@@ -351,19 +360,14 @@ final class NightShell {
         if (mw > 0) {
             g.pose().pushMatrix();
             g.pose().translate(w - 8 - mw, y).scale(s);
-            g.text(font, message, 0, 0, GOLD, false);
+            g.text(font, message, 0, 0, accent().color, false);
             g.pose().popMatrix();
         }
     }
 
     /** Footer hint: the window keys (Esc always closes; our open key too when it is bound). */
     static String closeHint(boolean openKeyCloses) {
-        String key = "";
-        if (openKeyCloses) {
-            var mapping = net.minecraft.client.KeyMapping.get("key.minihub_quests_hud.open");
-            if (mapping != null && !mapping.isUnbound()) key = mapping.getTranslatedKeyMessage().getString() + " или ";
-        }
-        return key + "Esc: закрыть";
+        return (openKeyCloses ? QuestHud.menuKeys() + " или " : "") + "Esc · закрыть";
     }
 
     // ---- shared widgets ----
@@ -375,11 +379,12 @@ final class NightShell {
     static void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, Style style,
             boolean enabled, boolean hover) {
         int fill = !enabled ? DISABLED : switch (style) {
-            case PRIMARY -> hover ? 0xFFFFD668 : GOLD;
+            case PRIMARY -> hover ? accent().hover : accent().color;
             case START -> hover ? 0xFF6BE899 : MINT;
             case DANGER -> hover ? 0xFF6E2838 : 0xFF5A1F2C;
             case PLAIN -> hover ? HOVER : RAISE;
         };
+        if (enabled && hover) g.requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
         int ring = w >= 14 && h >= 12 ? 2 : 1;
         g.fill(x, y, x + w, y + h, BLACK);
         g.fill(x + ring, y + ring, x + w - ring, y + h - ring, fill);

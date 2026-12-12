@@ -115,7 +115,7 @@ final class EngineSnapshot {
         return unknown;
     }
 
-    private static Tile tile(EngineWire.Cell cell, String teamKey) {
+    static Tile tile(EngineWire.Cell cell, String teamKey) {
         List<ItemStack> cycle = new ArrayList<>();
         if (cell.kind() == EngineWire.KIND_ANY_OF) {
             for (String id : cell.items()) {
@@ -140,7 +140,7 @@ final class EngineSnapshot {
         boolean mine = cell.captured().contains(teamKey);
         boolean locked = !cell.lockedBy().isEmpty() && !cell.lockedBy().equals(teamKey);
         return new Tile(id, icon, List.copyOf(cycle), null, cell.itemId(), "", name,
-            cell.lore().isEmpty() ? List.of() : List.of(Component.literal(cell.lore())), false, locked, 0f, List.copyOf(cell.captured()),
+            cell.lore().isEmpty() ? List.of() : List.of(Component.literal(cell.lore())), cell.id().startsWith("night_hidden_"), locked, 0f, List.copyOf(cell.captured()),
             0L, mine, cell.kind() == EngineWire.KIND_ITEM);
     }
 

@@ -26,6 +26,8 @@ final class NightCardPage implements NightSections.Page {
     private static final int HOW_TOP = 128, HOW_BOTTOM = 280;
 
     private final NightKit.Hits hits = new NightKit.Hits();
+    private final NightSearch search = new NightSearch(() -> {});
+    @Override public NightSearch search() { return search; }
     private int filter;
     /** Row-major index of the selected cell, -1 = pick a default on the next frame. */
     private int sel = -1;
@@ -41,6 +43,7 @@ final class NightCardPage implements NightSections.Page {
 
     @Override
     public void reset(NightSections.Host host) {
+        search.reset();
         String focus = NightSections.takeFocusTeam();
         int focusCell = NightSections.takeFocusCell();
         viewKey = focus;
@@ -50,7 +53,7 @@ final class NightCardPage implements NightSections.Page {
 
     @Override
     public String hint(NightSections.Host host) {
-        return "Стрелки: клетка · R: справочник · квадратики внизу клетки это команды";
+        return "Стрелки · выбор клетки   R · справочник   Ctrl+F · поиск";
     }
 
     /** The shown team and whether it is the fallback leader card (player without a team). */
@@ -98,7 +101,8 @@ final class NightCardPage implements NightSections.Page {
             int x = GX + (i % n) * (cell + gap);
             int y = GY + (i / n) * (cell + gap);
             boolean over = NightMatchPages.inside(mx, my, x, y, cell, cell);
-            drawCell(g, font, s, team, t, x, y, over, !matches(team, t, i, near, lockout));
+            drawCell(g, font, s, team, t, x, y, over, !matches(team, t, i, near, lockout)
+                || !search.matches(t.hidden() ? "Скрытая клетка" : BingoDraw.plain(t.name())));
             if (over) hover = t;
             int index = i;
             hits.add(x, y, cell, cell, () -> { sel = index; howScroll = 0; });
@@ -156,6 +160,7 @@ final class NightCardPage implements NightSections.Page {
         if (team == null) return new Kpi(label, goal.isEmpty() ? "-" : goal, NightShell.MUTED);
         int total = Math.min(team.tiles().size(), team.size() * team.size());
         if (goal.equalsIgnoreCase("Вся карточка")) return new Kpi("Цель", team.items() + " из " + total, 0);
+        if (goal.contains("клет")) return new Kpi(label, team.items() + " из " + goal.split(" ")[0], 0);
         int lines = 1;
         var m = java.util.regex.Pattern.compile("(\\d+)\\s*лин").matcher(goal);
         if (m.find()) {

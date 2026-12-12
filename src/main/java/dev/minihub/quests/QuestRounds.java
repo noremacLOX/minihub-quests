@@ -378,9 +378,11 @@ final class QuestRounds {
                 gameWorldsOpen = false;
                 return false;
             }
+            String linked = bingo instanceof EngineRoundSource ? dev.minihub.quests.engine.Engine.matchQuestMode() : "";
+            Mode mode = linked.isEmpty() ? nextMode : Mode.valueOf(linked.toUpperCase(java.util.Locale.ROOT));
             Round next = changed
-                ? newRound(UUID.randomUUID().toString(), sample.fingerprint(), sample.game(), nextMode, round.quests(), round.pending(), round.lastMatch())
-                : new Round(round.id(), round.bingoCard(), sample.game(), round.quests(), nextMode,
+                ? newRound(UUID.randomUUID().toString(), sample.fingerprint(), sample.game(), mode, round.quests(), round.pending(), round.lastMatch())
+                : new Round(round.id(), round.bingoCard(), sample.game(), round.quests(), mode,
                     round.pool(), round.winners(), round.pending(), round.podiumGame(), round.lastMatch());
             if (!persist(next)) {
                 playing = false;

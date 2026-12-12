@@ -2,7 +2,10 @@ package dev.minihub.quests.engine;
 
 import dev.minihub.quests.BingoCommands;
 import dev.minihub.quests.EngineBridge;
+import dev.minihub.questwire.CardMix;
 import dev.minihub.questwire.EngineWire;
+import dev.minihub.questwire.MatchModes;
+import dev.minihub.questwire.StarterKit;
 import java.io.Closeable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -82,6 +85,8 @@ public final class Engine {
     private static boolean bingoMod;
     private static EngineConfig config = new EngineConfig();
     private static CellPool pool;
+    private static Draft draft;
+    private record Draft(String difficulty, String mix, int maxTasks, String kit, long seed, List<CellPool.Def> cells) {}
     private static MinecraftServer server;
     private static Phase phase = Phase.LOBBY;
     private static long now, phaseTick, lastBroadcast = Long.MIN_VALUE / 2, emptySince = -1, lastFailure = Long.MIN_VALUE / 2;
@@ -97,8 +102,8 @@ public final class Engine {
     /** Lobby players who marked themselves ready (ACTION_READY); cleared when a match starts or all go back to the lobby. */
     private static final Set<UUID> ready = new LinkedHashSet<>();
     /** Options shown to clients in the lobby payload (raw EngineConfig values). */
-    private static final List<String> LOBBY_OPTIONS = List.of("goalLines", "fullCard", "lockout", "timeLimitMin", "difficulty",
-        "teamSize", "spawnDistance", "maxTasks", "countdownSec");
+    private static final List<String> LOBBY_OPTIONS = List.of("goalLines", "goalCells", "kit", "playMode", "fullCard", "lockout", "timeLimitMin", "difficulty",
+        "teamSize", "spawnDistance", "maxTasks", "countdownSec", "cardMix", "winGoal");
 
     private Engine() {}
 
@@ -133,6 +138,7 @@ public final class Engine {
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((srv, resources, success) -> {
             if (!success) return;
             pool = CellPool.load(srv);
+            draft = null;
             if (match != null) for (var slot : match.cells) resolve(slot);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(srv -> shutdown());
@@ -145,6 +151,7 @@ public final class Engine {
         if (!active) return;
         config = EngineConfig.load();
         pool = CellPool.load(current);
+        draft = null;
         phase = Phase.LOBBY;
         match = null;
         search = null;
@@ -191,8 +198,12 @@ public final class Engine {
                     .withStyle(ChatFormatting.GOLD));
             }
             case LIVE -> {
-                if (inPhase >= 20 && inPhase % CHECK_TICKS == 0) check();
-                if (phase == Phase.LIVE && now % 20 == 0) emptyCheck();
+                if (match.paused) match.liveTick++;
+                else if (inPhase >= 20 && inPhase % CHECK_TICKS == 0) check();
+                if (phase == Phase.LIVE && now % 20 == 0) {
+                    if (!match.paused && match.refillKit) refillKits();
+                    emptyCheck();
+                }
             }
             case OVER -> {
                 if (inPhase >= config.overSec * 20L) toLobby();
@@ -227,6 +238,19 @@ public final class Engine {
     public static boolean ownsBingoRoot() { return active && !bingoMod; }
 
     public static Phase phase() { return phase; }
+
+    public static String matchQuestMode() {
+        return phase != Phase.LOBBY && match != null ? match.questMode : "";
+    }
+
+    public static String matchEventTemplate() {
+        return phase == Phase.LIVE && match != null ? match.eventTemplate : "";
+    }
+
+    public static boolean usesEventTemplate(String id) {
+        return config != null && (id.equals(config.eventTemplate)
+            || config.modeTemplates.stream().anyMatch(template -> id.equals(template.events())));
+    }
 
     public static void addListener(EngineListener listener) { LISTENERS.add(listener); }
 
@@ -271,7 +295,7 @@ public final class Engine {
     }
 
     private static List<ServerPlayer> lobbyPlayers() {
-        return server.getPlayerList().getPlayers().stream().filter(Engine::inLobby).toList();
+        return server == null ? List.of() : server.getPlayerList().getPlayers().stream().filter(Engine::inLobby).toList();
     }
 
     /** Damage is cancelled only for lobby players and for roster members during COUNTDOWN and OVER. */
@@ -321,6 +345,8 @@ public final class Engine {
                 + String.join(", ", java.util.Arrays.stream(TeamPreset.values()).map(value -> value.key).toList()) + ".";
         }
         if (EngineTeams.of(player.getUUID()) == preset) return null;
+        long seated = lobbyPlayers().stream().filter(member -> EngineTeams.of(member.getUUID()) == preset).count();
+        if (seated >= config.teamSize) return "В этой команде нет свободных мест. Выбери другую команду.";
         EngineTeams.put(server, player, preset);
         chatAll(Component.literal(player.getGameProfile().name() + " играет за ").append(team(preset)));
         changed();
@@ -337,6 +363,38 @@ public final class Engine {
     }
 
     /** Starts a match from the lobby. Returns a Russian error, or null when the start began. */
+    private static Draft draft(boolean reroll) {
+        if (pool == null) return null;
+        if (!reroll && draft != null && draft.difficulty().equals(config.difficulty) && draft.maxTasks() == config.maxTasks
+            && draft.mix().equals(config.cardMix) && draft.kit().equals(config.kit)) return draft;
+        var next = makeDraft();
+        if (next != null) draft = next;
+        return next;
+    }
+
+    private static Draft makeDraft() {
+        if (pool == null) return null;
+        var startingItems = new HashMap<String, Integer>();
+        boolean refill = StarterKit.repeats(config.kit);
+        for (var slot : StarterKit.decode(config.kit)) {
+            int amount = refill ? Integer.MAX_VALUE : slot.count();
+            startingItems.put(slot.item().id(), amount);
+            startingItems.put("minecraft:" + slot.item().id(), amount);
+        }
+        long seed = RANDOM.nextLong();
+        var cells = pool.deal(new Random(seed), config.difficulty, CardMix.parse(config.cardMix), config.maxTasks, startingItems);
+        return cells == null ? null : new Draft(config.difficulty, config.cardMix, config.maxTasks, config.kit, seed, cells);
+    }
+
+    static String reroll(ServerPlayer player) {
+        if (phase != Phase.LOBBY) return "Карточку можно менять только до старта.";
+        if (player != null && !inLobby(player)) return "Зайди в лобби Бинго.";
+        if (draft(true) == null) return "Из пула не собрать карточку.";
+        ready.clear();
+        changed();
+        return null;
+    }
+
     public static String startMatch() {
         if (!active || server == null) return "Движок Бинго выключен.";
         if (phase != Phase.LOBBY) return "Матч уже идёт.";
@@ -344,10 +402,14 @@ public final class Engine {
         // The draft: the lobby players right now (creative and spectator never, even with a picked team).
         var players = lobbyPlayers();
         if (players.isEmpty()) return "В лобби Бинго нет игроков для матча.";
-        long seed = RANDOM.nextLong();
+        int capacity = EngineTeams.capacity(config.teamSize);
+        if (players.size() > capacity)
+            return "Для " + players.size() + " игроков доступно только " + capacity + " мест. Увеличь максимум игроков в команде.";
+        var chosen = draft(false);
+        if (chosen == null) return "Из пула не собрать карточку на " + CellPool.CARD + " клеток.";
+        var deal = chosen.cells();
+        long seed = chosen.seed();
         var random = new Random(seed);
-        var deal = pool.deal(random, config.difficulty, config.maxTasks);
-        if (deal == null) return "Из пула не собрать карточку на " + CellPool.CARD + " клеток.";
         EngineTeams.form(server, players, config.teamSize, random);
         var playing = EngineTeams.playing();
         if (playing.isEmpty()) return "Нет команд для матча.";
@@ -371,11 +433,48 @@ public final class Engine {
             next.teams.add(side);
         }
         match = next;
+        draft = null;
         ready.clear();
         search = new SpawnSearch(server.overworld(), centre, config.spawnDistance, next.teams.size(), random);
         setPhase(Phase.STARTING);
         chatAll(Component.literal("Матч №" + number + " · ищем места старта...").withStyle(ChatFormatting.GOLD));
         return null;
+    }
+
+    static String pause(boolean on) {
+        if (phase != Phase.LIVE || match == null) return "Матч не идёт.";
+        if (match.paused == on) return on ? "Таймер уже на паузе." : "Таймер уже идёт.";
+        match.paused = on;
+        String message = on ? "Таймер и проверка клеток на паузе. Мир продолжает работать." : "Матч продолжается.";
+        chatAll(Component.literal(message).withStyle(ChatFormatting.GOLD));
+        feed("", message, "");
+        changed();
+        return null;
+    }
+
+    static String extend(int minutes) {
+        if (phase != Phase.LIVE || match == null) return "Матч не идёт.";
+        if (minutes != 5 && minutes != 10 && minutes != 15) return "Выбери 5, 10 или 15 минут.";
+        int limit = Math.max(elapsed(), match.timeLimitSec);
+        if (limit > 36000 - minutes * 60) return "Лимит матча уже достигнут.";
+        match.timeLimitSec = limit + minutes * 60;
+        String text = "Добавлено " + minutes + " мин · осталось " + (match.timeLimitSec - elapsed() + 59) / 60 + " мин";
+        chatAll(Component.literal(text).withStyle(ChatFormatting.GOLD));
+        feed("", text, "");
+        changed();
+        return null;
+    }
+
+    static String finishNow() {
+        if (phase != Phase.LIVE || match == null) return "Матч не идёт.";
+        end(null, true, "Ведущий завершил матч. Итоги по текущему счёту.");
+        return null;
+    }
+
+    static String again() {
+        if (phase != Phase.OVER || match == null) return "Повтор доступен сразу после матча.";
+        toLobby();
+        return startMatch();
     }
 
     /** Stops the match without a winner (STARTING and COUNTDOWN return to the lobby at once). */
@@ -507,6 +606,10 @@ public final class Engine {
         if (move) toStart(player, side);
         player.setGameMode(GameType.SURVIVAL);
         resetBody(player, true);
+        for (var slot : match.kit) {
+            Item entry = item("minecraft:" + slot.item().id());
+            if (entry != null) player.getInventory().add(new ItemStack(entry, slot.count()));
+        }
         player.setRespawnPosition(new ServerPlayer.RespawnConfig(
             LevelData.RespawnData.of(Level.OVERWORLD, side.start, yawTo(side.start, match.centre), 0), true), false);
         revokeCard(player);
@@ -530,6 +633,20 @@ public final class Engine {
         player.resetFallDistance();
     }
 
+    private static void refillKits() {
+        for (var side : match.teams) for (UUID id : side.members) {
+            var player = server.getPlayerList().getPlayer(id);
+            if (player == null || !player.isAlive() || player.gameMode() != GameType.SURVIVAL || !match.prepared.contains(id)) continue;
+            var inventory = player.getInventory();
+            for (var slot : match.kit) {
+                Item entry = item("minecraft:" + slot.item().id());
+                if (entry == null) continue;
+                int missing = slot.count() - inventory.countItem(entry);
+                if (missing > 0) inventory.add(new ItemStack(entry, missing));
+            }
+        }
+    }
+
     private static void check() {
         for (var side : match.teams) {
             for (UUID id : side.members) {
@@ -549,11 +666,26 @@ public final class Engine {
                 var player = server.getPlayerList().getPlayer(id);
                 if (player != null && player.isAlive() && player.gameMode() == GameType.SURVIVAL) online.add(player);
             }
+            if ("inventory".equals(match.mode)) {
+                for (var slot : match.cells) {
+                    if (slot.def.kind().task() || !slot.captured.contains(side.preset.key)) continue;
+                    if (online.stream().anyMatch(player -> satisfied(player, slot, counts))) continue;
+                    slot.captured.remove(side.preset.key);
+                    slot.capturers.remove(side.preset.key);
+                    side.cells--;
+                    side.lines = match.lines(side.preset.key);
+                    changed();
+                }
+            }
             if (online.isEmpty()) continue;
             for (var slot : match.cells) {
                 if (slot.captured.contains(side.preset.key) || match.lockout && !slot.lockedBy.isEmpty()) continue;
                 for (var player : online) {
                     if (satisfied(player, slot, counts)) {
+                        if ("consume".equals(match.mode) && !slot.def.kind().task()) {
+                            consume(player, slot, inventory(player, counts));
+                            counts.remove(player.getUUID());
+                        }
                         capture(side, slot, player);
                         break;
                     }
@@ -605,6 +737,23 @@ public final class Engine {
             }
         }
         return false;
+    }
+
+    /** Called only after satisfied(), on the same server tick. Take just one matching alternative. */
+    private static void consume(ServerPlayer player, Match.Slot slot, Map<Item, Integer> held) {
+        int count = slot.def.count();
+        Item type = slot.item != null ? slot.item
+            : slot.items.stream().filter(it -> held.getOrDefault(it, 0) >= count).findFirst().orElseThrow();
+        var inventory = player.getInventory();
+        int remaining = count;
+        for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
+            var stack = inventory.getItem(i);
+            if (stack.isEmpty() || stack.getItem() != type) continue;
+            int amount = Math.min(remaining, stack.getCount());
+            inventory.removeItem(i, amount);
+            remaining -= amount;
+        }
+        inventory.setChanged();
     }
 
     private static Map<Item, Integer> inventory(ServerPlayer player, Map<UUID, Map<Item, Integer>> counts) {
@@ -662,12 +811,17 @@ public final class Engine {
         side.lastCapture = ++captureSeq;
         int before = side.lines;
         side.lines = match.lines(key);
+        // Reclaiming a dropped item restores the score without replaying rewards and announcements.
+        if (!slot.credited.add(key)) {
+            changed();
+            return;
+        }
         var name = name(slot.def);
         chatAll(team(side.preset).append(" закрыли ").append(name.copy().withStyle(ChatFormatting.WHITE))
             .append(Component.literal(" (" + player.getGameProfile().name() + ")").withStyle(ChatFormatting.DARK_GRAY)));
         feed(key, slot.def.name().isBlank() ? "закрыли клетку" : "закрыли «" + slot.def.name() + "»", slot.def.iconId());
         if (side.lines > before) {
-            String lines = match.fullCard ? "" : " (" + side.lines + " из " + match.goalLines + ")";
+            String lines = match.goalCells > 0 ? "" : " (" + side.lines + " из " + match.goalLines + ")";
             chatAll(team(side.preset).append(Component.literal(" собрали линию" + lines).withStyle(ChatFormatting.GOLD)));
             feed(key, "собрали линию" + lines, "");
         }
@@ -680,11 +834,11 @@ public final class Engine {
         }
     }
 
-    /** Lines then cells (cells then lines with fullCard), then the team whose last capture came first (capture sequence). */
+    /** Lines then cells (cells then lines for a cell goal), then the team whose last capture came first (capture sequence). */
     private static Comparator<Match.Side> ranking() {
         Comparator<Match.Side> lines = Comparator.comparingInt(side -> -side.lines);
         Comparator<Match.Side> cells = Comparator.comparingInt(side -> -side.cells);
-        return (match.fullCard ? cells.thenComparing(lines) : lines.thenComparing(cells))
+        return (match.goalCells > 0 ? cells.thenComparing(lines) : lines.thenComparing(cells))
             .thenComparingLong(side -> side.lastCapture);
     }
 
@@ -692,7 +846,7 @@ public final class Engine {
     static Comparator<MatchView.TeamView> standings() {
         Comparator<MatchView.TeamView> lines = Comparator.comparingInt(team -> -team.lines());
         Comparator<MatchView.TeamView> cells = Comparator.comparingInt(team -> -team.cells());
-        return match != null && match.fullCard ? cells.thenComparing(lines) : lines.thenComparing(cells);
+        return match != null && match.goalCells > 0 ? cells.thenComparing(lines) : lines.thenComparing(cells);
     }
 
     private static void end(Match.Side winner, boolean completed, String reason) {
@@ -1048,8 +1202,9 @@ public final class Engine {
                     side.cells, side.lines, side.place));
             }
         } else {
+            var online = lobbyPlayers().stream().map(ServerPlayer::getUUID).collect(java.util.stream.Collectors.toSet());
             for (TeamPreset preset : TeamPreset.values()) {
-                var members = EngineTeams.members(preset);
+                var members = EngineTeams.members(preset).stream().filter(online::contains).toList();
                 teams.add(new MatchView.TeamView(preset.key, preset.title, preset.rgb, List.copyOf(members),
                     members.stream().map(EngineTeams::name).toList(), 0, 0, 0));
             }
@@ -1086,8 +1241,28 @@ public final class Engine {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, current, shared, lobby);
     }
 
+    static boolean hidden(MatchView.CellView cell) {
+        return match != null && "hidden".equals(match.mode) && phase != Phase.OVER && cell.captured().isEmpty();
+    }
+
     private record Shared(List<EngineWire.Team> teams, List<EngineWire.Cell> cells, List<EngineWire.Feed> feed,
                           List<EngineWire.Place> places) {}
+
+    private static List<EngineWire.Cell> lobbyCard() {
+        var chosen = draft(false);
+        if (chosen == null) return List.of();
+        var out = new ArrayList<EngineWire.Cell>();
+        for (var def : chosen.cells()) {
+            if ("hidden".equals(config.mode())) {
+                out.add(new EngineWire.Cell("night_hidden_" + out.size(), EngineWire.KIND_TASK, "minecraft:paper",
+                    List.of(), 1, "Скрытая клетка", "Откроется после находки", List.of(), ""));
+            } else {
+                out.add(new EngineWire.Cell(def.id(), def.kind().wire, def.iconId(),
+                    def.kind() == CellPool.Kind.ANY_OF ? def.items() : List.of(), amount(def), def.name(), def.lore(), List.of(), ""));
+            }
+        }
+        return List.copyOf(out);
+    }
 
     private static Shared shared(MatchView current) {
         var teams = current.teams().stream().map(team -> {
@@ -1097,7 +1272,10 @@ public final class Engine {
             }
             return new EngineWire.Team(team.key(), team.name(), team.rgb(), List.copyOf(members));
         }).toList();
-        var cells = current.cells().stream().map(cell -> new EngineWire.Cell(cell.id(), cell.kind().wire, cell.itemId(),
+        var cells = current.phase() == Phase.LOBBY ? lobbyCard() : current.cells().stream().map(cell -> hidden(cell)
+            ? new EngineWire.Cell("night_hidden_" + cell.index(), EngineWire.KIND_TASK, "minecraft:paper", List.of(), 1,
+                "Скрытая клетка", "Откроется после находки", List.of(), "")
+            : new EngineWire.Cell(cell.id(), cell.kind().wire, cell.itemId(),
             cell.kind() == CellPool.Kind.ANY_OF ? cell.items() : List.of(), cell.count(), cell.name(), cell.lore(),
             cell.captured(), cell.lockedBy())).toList();
         List<EngineWire.Feed> feed = match == null || current.phase() == Phase.LOBBY ? List.of()
@@ -1124,6 +1302,24 @@ public final class Engine {
         if (host.isEmpty()) host = fallback;
         var options = new LinkedHashMap<String, String>();
         for (String option : LOBBY_OPTIONS) options.put(option, config.get(option));
+        options.put("matchModes", Integer.toString(config.modeTemplates.size()));
+        for (int i = 0; i < config.modeTemplates.size(); i++) {
+            var template = config.modeTemplates.get(i);
+            options.put("mode" + i, template.id() + "|" + template.title());
+        }
+        String workshop = EngineBridge.workshopEventTemplate();
+        String selectedEvents = config.eventTemplate.isEmpty() ? workshop : config.eventTemplate;
+        options.put("questMode", effectiveQuestMode());
+        options.put("modeEvents", EngineBridge.eventTemplateTitle(selectedEvents));
+        for (var template : config.modeTemplates) {
+            if (template.events().equals(selectedEvents) && template.options().entrySet().stream()
+                .allMatch(entry -> entry.getValue().equals("questMode".equals(entry.getKey()) ? effectiveQuestMode() : config.get(entry.getKey())))) {
+                options.put("activeMode", template.title());
+                break;
+            }
+        }
+        options.put("workshopEvents", EngineBridge.eventTemplateTitle(workshop));
+        if (phase == Phase.LIVE && match != null) options.put("paused", Boolean.toString(match.paused));
         return new EngineWire.Lobby(host, List.copyOf(ready), Collections.unmodifiableMap(options));
     }
 
@@ -1136,7 +1332,16 @@ public final class Engine {
         ServerPlayNetworking.send(player, new EngineWire.State(current.phase().ordinal(), current.matchId(), current.elapsedSec(),
             current.remainingSec(), current.phaseSecondsLeft(), current.goal(), current.lockout(), mine == null ? "" : mine.key(),
             shared.teams(), shared.cells(), shared.feed(), shared.places(), canStart));
-        if (lobby != null && ServerPlayNetworking.canSend(player, EngineWire.Lobby.TYPE)) ServerPlayNetworking.send(player, lobby);
+        if (lobby != null && ServerPlayNetworking.canSend(player, EngineWire.Lobby.TYPE)) {
+            // Each client gets only its own balance. Never mutate the shared lobby options.
+            int coins = EngineBridge.coins(player);
+            if (coins >= 0) {
+                var options = new LinkedHashMap<>(lobby.options());
+                options.put("wallet", Integer.toString(coins));
+                lobby = new EngineWire.Lobby(lobby.host(), lobby.ready(), options);
+            }
+            ServerPlayNetworking.send(player, lobby);
+        }
     }
 
     // ---------------------------------------------------------------- command handlers (EngineCommands)
@@ -1144,17 +1349,109 @@ public final class Engine {
     static int setOption(CommandSourceStack source, String typed, String value) {
         String option = EngineConfig.canonical(typed);
         if (option == null) return unknownOption(source, typed);
+        String oldMode = config.mode(), previous = config.get(option), oldMix = config.cardMix;
         String error = config.set(option, value);
-        if (error == null && !config.save()) error = "Не удалось сохранить engine.json.";
+        boolean affectsCard = Set.of("difficulty", "cardMix", "maxTasks", "kit").contains(option);
+        Draft checked = null;
+        if (error == null && affectsCard && !"auto".equals(config.cardMix)) {
+            checked = makeDraft();
+            if (checked == null) error = "Не хватает подходящих клеток. Измени ранги, фильтр, лимит заданий или стартовый набор";
+        }
+        if (error == null && !config.save()) error = "Не удалось сохранить engine.json";
         if (error != null) {
+            config.set(option, previous);
+            config.set("playMode", oldMode);
+            config.cardMix = oldMix;
             source.sendFailure(Component.literal(EngineConfig.label(option) + ": " + error + ". ")
                 .append(BingoCommands.link("Подробнее", BingoCommands.root() + " set " + option, ChatFormatting.GRAY,
                     "Можно: " + EngineConfig.allowed(option))));
             return 0;
         }
+        if (affectsCard && (!previous.equals(config.get(option)) || !oldMix.equals(config.cardMix))) {
+            draft = checked;
+            if (phase == Phase.LOBBY) ready.clear();
+        }
         changed();
         String applies = phase == Phase.LOBBY || EngineConfig.LIVE.contains(option) ? "" : " (со следующего матча)";
         return BingoCommands.ok(source, EngineConfig.label(option) + ": " + config.display(option) + applies);
+    }
+
+    static int modePreset(CommandSourceStack source, String action, String argument) {
+        if ("events".equals(action)) {
+            String previous = config.eventTemplate;
+            config.eventTemplate = EngineBridge.workshopEventTemplate();
+            if (!config.save()) {
+                config.eventTemplate = previous;
+                return BingoCommands.reply(source, "Не удалось привязать ивенты", null);
+            }
+            changed();
+            return BingoCommands.reply(source, null, "Используется выбранный шаблон ивентов из мастерской.");
+        }
+        String id = argument.strip();
+        if ("save".equals(action)) {
+            if (!ModeTemplate.validTitle(id)) return BingoCommands.reply(source, "Введи название до 32 символов", null);
+            if (config.modeTemplates.stream().anyMatch(template -> template.title().equalsIgnoreCase(id)))
+                return BingoCommands.reply(source, "Такое название уже есть. Выбери шаблон и нажми «Обновить»", null);
+            if (config.modeTemplates.size() >= MatchModes.LIMIT)
+                return BingoCommands.reply(source, "Можно сохранить до " + MatchModes.LIMIT + " режимов", null);
+            var templates = new ArrayList<>(config.modeTemplates);
+            templates.add(captureMode(UUID.randomUUID().toString(), id));
+            return saveModes(source, templates, "Режим «" + id + "» сохранён.");
+        }
+        var template = config.modeTemplates.stream().filter(mode -> mode.id().equals(id)).findFirst().orElse(null);
+        if (template == null) return BingoCommands.reply(source, "Шаблон не найден", null);
+        if ("load".equals(action)) return loadMode(source, template);
+        var templates = new ArrayList<>(config.modeTemplates);
+        if ("update".equals(action)) {
+            templates.set(templates.indexOf(template), captureMode(template.id(), template.title()));
+            return saveModes(source, templates, "Режим «" + template.title() + "» обновлён.");
+        }
+        if ("delete".equals(action)) {
+            templates.remove(template);
+            return saveModes(source, templates, "Режим «" + template.title() + "» удалён.");
+        }
+        return BingoCommands.reply(source, "Неизвестное действие с режимом", null);
+    }
+
+    private static ModeTemplate captureMode(String id, String title) {
+        String linked = config.eventTemplate.isEmpty() ? EngineBridge.workshopEventTemplate() : config.eventTemplate;
+        var template = ModeTemplate.capture(id, title, config, linked);
+        var options = new LinkedHashMap<>(template.options());
+        options.put("questMode", effectiveQuestMode());
+        return new ModeTemplate(id, title, Map.copyOf(options), linked);
+    }
+
+    private static String effectiveQuestMode() {
+        return "auto".equals(config.questMode) ? EngineBridge.defaultQuestMode() : config.questMode;
+    }
+
+    private static int saveModes(CommandSourceStack source, List<ModeTemplate> templates, String message) {
+        var before = config.modeTemplates;
+        config.modeTemplates = List.copyOf(templates);
+        if (!config.save()) {
+            config.modeTemplates = before;
+            return BingoCommands.reply(source, "Не удалось сохранить режимы", null);
+        }
+        changed();
+        return BingoCommands.reply(source, null, message);
+    }
+
+    private static int loadMode(CommandSourceStack source, ModeTemplate template) {
+        if (!template.events().isEmpty() && EngineBridge.eventTemplateTitle(template.events()).isEmpty())
+            return BingoCommands.reply(source, "Связанный шаблон ивентов отсутствует", null);
+        var before = ModeTemplate.capture("", "", config, config.eventTemplate);
+        String error = template.apply(config);
+        Draft checked = error == null ? makeDraft() : null;
+        if (error == null && checked == null) error = "Не хватает подходящих клеток для этого режима";
+        if (error == null && !config.save()) error = "Не удалось сохранить настройки режима";
+        if (error != null) {
+            before.apply(config);
+            return BingoCommands.reply(source, error, null);
+        }
+        draft = checked;
+        if (phase == Phase.LOBBY) ready.clear();
+        changed();
+        return BingoCommands.reply(source, null, "Режим «" + template.title() + "» выбран.");
     }
 
     /** One option: what it means, its value now and the allowed values with clickable examples. */
@@ -1188,7 +1485,7 @@ public final class Engine {
                 .append(Component.literal(" - " + EngineConfig.label(option)).withStyle(ChatFormatting.GRAY)));
         }
         BingoCommands.info(source, Component.literal("Изменить: " + root + " set <настройка> <значение>"
-            + (phase == Phase.LOBBY ? "" : " · countdownSec, overSec и lobbyRadius сразу, остальное со следующего матча"))
+            + (phase == Phase.LOBBY ? "" : " · overSec и lobbyRadius сразу, остальное со следующего матча"))
             .withStyle(ChatFormatting.DARK_GRAY));
         return 1;
     }

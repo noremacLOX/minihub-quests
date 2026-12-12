@@ -157,6 +157,8 @@ final class BingoMatchEvents {
                 if (current.id().equals(active) || current.id().equals(roundTemplate)) {
                     return "Этот шаблон выбран для текущего или следующего раунда.";
                 }
+                if (dev.minihub.quests.engine.Engine.usesEventTemplate(current.id()))
+                    return "Этот шаблон ивентов используется в сохранённом режиме Бинго.";
                 templates.remove(current);
                 message = "Шаблон удалён";
             }
@@ -166,13 +168,18 @@ final class BingoMatchEvents {
             ? message : "Не удалось сохранить шаблон";
     }
 
+    static String templateTitle(String id) {
+        var template = findTemplate(id);
+        return template == null ? "" : template.title();
+    }
+
     private static AdminWire.Template findTemplate(String id) {
         return settings.templates.stream().filter(template -> template.id().equals(id)).findFirst().orElse(null);
     }
 
     private static List<AdminWire.Event> roundEvents() {
-        var template = findTemplate(roundTemplate == null ? settings.activeTemplate : roundTemplate);
-        return template.events();
+        var template = findTemplate(roundTemplate == null ? nextTemplate() : roundTemplate);
+        return template == null ? List.of() : template.events();
     }
 
     static String toggle(boolean enabled) {
@@ -248,13 +255,18 @@ final class BingoMatchEvents {
         }
     }
 
+    private static String nextTemplate() {
+        String linked = dev.minihub.quests.engine.Engine.matchEventTemplate();
+        return linked.isEmpty() ? settings.activeTemplate : linked;
+    }
+
     static void tick(MinecraftServer server, boolean newRound, long tick) {
         if (newRound || !QuestsMod.ROUNDS.playing()) {
             roundTemplate = null;
             reset();
         }
         if (!QuestsMod.ROUNDS.playing()) return;
-        if (roundTemplate == null) roundTemplate = settings.activeTemplate;
+        if (roundTemplate == null) roundTemplate = nextTemplate();
         if (!settings.enabled || (running == null && totalChance(roundEvents()) == 0)) {
             if (running != null || nextCheck != 0) reset();
             return;
@@ -280,6 +292,19 @@ final class BingoMatchEvents {
             if (!running.active(AdminWire.Effect.WITCHES, tick)) WitchAmbush.finishEvent();
             applyRunning(participants(server), tick);
         }
+    }
+
+    static String startNow(MinecraftServer server) {
+        if (!QuestsMod.ROUNDS.playing() || !settings.enabled) return "Ивенты сейчас выключены.";
+        if (running != null) return "Другой ивент ещё идёт.";
+        int total = totalChance(roundEvents());
+        if (total <= 0) return "В шаблоне нет активных ивентов.";
+        var players = participants(server);
+        if (players.isEmpty()) return "Нет участников для ивента.";
+        var chosen = choose(ThreadLocalRandom.current().nextInt(total));
+        if (chosen == null) return "Ивент не найден.";
+        start(chosen, players, Integer.toUnsignedLong(server.getTickCount()), settings.interval * 1200L);
+        return null;
     }
 
     static AdminWire.Event choose(int roll) {

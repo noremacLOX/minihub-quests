@@ -20,12 +20,6 @@ final class NightKit {
     static final int STRIP_Y = 35, STRIP_B = 75 /* 2 px black line 75..77 */, BODY_Y = 77, BOTTOM = 322, CX = 9, CR = 345,
         SPLIT = 354 /* black 354..356 */, DX = 365, DR = 557;
 
-    /**
-     * Body top of a page whose strip only held its sub-section chips: while the rail lists them (host.drilled()) the
-     * page skips the strip and starts right under the top bar's highlight line, BODY_Y - LIFT_Y = 41 px higher.
-     */
-    static final int LIFT_Y = STRIP_Y + 1;
-
     /** Table geometry shared by the night list pages: row left edge, row height, first column x. */
     static final int ROW_X = CX - 4, TABLE_ROW_H = 18, FIRST_COL = CX;
 
@@ -71,13 +65,8 @@ final class NightKit {
 
     /** Detail shade over 356..566 x 77..322 plus the black separator 354..356. */
     static void split(GuiGraphicsExtractor g) {
-        split(g, BODY_Y);
-    }
-
-    /** The same split from another top: {@link #LIFT_Y} for a page whose strip is gone while its rail is drilled. */
-    static void split(GuiGraphicsExtractor g, int top) {
-        g.fill(SPLIT + 2, top, 566, BOTTOM, 0x33000000);
-        g.fill(SPLIT, top, SPLIT + 2, BOTTOM, NightShell.BLACK);
+        g.fill(SPLIT + 2, BODY_Y, 566, BOTTOM, 0x33000000);
+        g.fill(SPLIT, BODY_Y, SPLIT + 2, BOTTOM, NightShell.BLACK);
     }
 
     // ---- boxes ----
@@ -97,7 +86,7 @@ final class NightKit {
     /** Selectable tile: RAISE, HOVER on hover, gold ring when selected, dark overlay when locked. */
     static void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, boolean hover, boolean locked) {
         card(g, x, y, w, h, hover ? NightShell.HOVER : NightShell.RAISE);
-        if (selected) ring(g, x, y, w, h, 2, NightShell.GOLD);
+        if (selected) ring(g, x, y, w, h, 2, NightShell.accent().color);
         if (locked) dim(g, x + 2, y + 2, w - 4, h - 4);
         if (hover) g.requestCursor(CursorTypes.POINTING_HAND);
     }
@@ -128,14 +117,14 @@ final class NightKit {
         int th = Math.max(10, (int) ((long) view * view / content));
         int ty = top + (int) ((long) (view - th) * Math.clamp(offset, 0, content - view) / Math.max(1, content - view));
         g.fill(x, top, x + 3, bottom, NightShell.BLACK);
-        g.fill(x, ty, x + 3, ty + th, NightShell.GOLD);
+        g.fill(x, ty, x + 3, ty + th, NightShell.accent().color);
     }
 
     /** Prototype .seg .btn: 2 px black ring, no bevel; on = gold with bold dark text. Neighbours overlap by 2 px. */
     static void segment(GuiGraphicsExtractor g, Font f, int x, int y, int w, int h, String label, boolean on, boolean enabled,
             boolean hover) {
         g.fill(x, y, x + w, y + h, NightShell.BLACK);
-        int fill = on ? NightShell.GOLD : hover && enabled ? NightShell.HOVER : NightShell.NIGHT_BG;
+        int fill = on ? NightShell.accent().color : hover && enabled ? NightShell.HOVER : NightShell.RAISE;
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
         if (label == null || label.isEmpty()) return;
         Component text = on ? Component.literal(label).withStyle(ChatFormatting.BOLD) : Component.literal(label);
@@ -157,7 +146,7 @@ final class NightKit {
 
     /** Prototype .search / .input: night well with a 2 px black ring and a gold focus ring around it. */
     static void well(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focus) {
-        if (focus) ring(g, x - 1, y - 1, w + 2, h + 2, 1, NightShell.GOLD);
+        if (focus) ring(g, x - 1, y - 1, w + 2, h + 2, 1, NightShell.accent().color);
         g.fill(x, y, x + w, y + h, NightShell.BLACK);
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, NightShell.NIGHT_BG);
     }
@@ -185,7 +174,7 @@ final class NightKit {
         String text = label == null ? "" : label;
         int w = chipWidth(f, text);
         g.fill(x, y, x + w, y + 13, NightShell.BLACK);
-        int fill = on ? NightShell.GOLD : hover ? NightShell.HOVER : NightShell.NIGHT_BG;
+        int fill = on ? NightShell.accent().color : hover ? NightShell.HOVER : NightShell.NIGHT_BG;
         g.fill(x + 2, y + 2, x + w - 2, y + 11, fill);
         g.fill(x + 2, y + 2, x + w - 2, y + 3, on ? 0x40FFFFFF : HIGHLIGHT);
         g.text(f, text, x + 5, y + 3, on ? NightShell.ON_GOLD : hover ? NightShell.INK : NightShell.MUTED, false);
@@ -365,7 +354,7 @@ final class NightKit {
     /** Table row background; selected gets a gold 2 px left bar. */
     static void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, boolean hover) {
         g.fill(x, y, x + w, y + h, selected ? 0x1AFFFFFF : hover ? 0x14FFFFFF : 0x0DFFFFFF);
-        if (selected) g.fill(x, y, x + 2, y + h, NightShell.GOLD);
+        if (selected) g.fill(x, y, x + 2, y + h, NightShell.accent().color);
         if (hover && !selected) g.requestCursor(CursorTypes.POINTING_HAND);
     }
 
@@ -416,22 +405,38 @@ final class NightKit {
     static Rules rules(EngineWire.State s, EngineWire.Lobby lobby) {
         Map<String, String> o = lobby == null || lobby.options() == null ? Map.of() : lobby.options();
         String goal = s == null ? "" : s.goal() == null ? "" : s.goal();
-        boolean fullCard = o.containsKey("fullCard") ? "true".equalsIgnoreCase(o.get("fullCard"))
+        boolean fullCard = o.containsKey("winGoal") ? "card".equals(o.get("winGoal"))
+            : o.containsKey("fullCard") ? "true".equalsIgnoreCase(o.get("fullCard"))
             : goal.toLowerCase(java.util.Locale.ROOT).contains("карточк");
         boolean lockout = o.containsKey("lockout") ? "true".equalsIgnoreCase(o.get("lockout")) : s != null && s.lockout();
+        int cells = number(o.get("goalCells"), goal.contains("клет") ? leading(goal, 0) : 0);
         int lines = o.containsKey("goalLines") ? number(o.get("goalLines"), 1) : leading(goal, 1);
         int minutes = o.containsKey("timeLimitMin") ? number(o.get("timeLimitMin"), -1) : -1;
-        String preset = fullCard ? "Вся карточка" : lockout ? "Захват" : minutes > 0 && minutes <= 20 ? "Блиц"
-            : lines > 1 ? "Несколько линий" : "Классика";
+        String mode = o.getOrDefault("playMode", lockout ? "lockout" : "standard");
+        String label = switch (mode) {
+            case "hidden" -> "Вслепую";
+            case "inventory" -> "Инвентарь";
+            case "consume" -> "Сгорает";
+            default -> lockout ? "Захват" : "Обычный";
+        };
+        String preset = lockout && lines == 2 && cells == 0 && minutes == 40 ? "Переполох"
+            : !lockout && !"standard".equals(mode) ? label : fullCard ? "Вся карточка" : lockout ? "Захват" : minutes > 0 && minutes <= 20 ? "Блиц"
+            : cells > 0 ? "Клетки" : lines > 1 ? "Несколько линий" : "Классика";
         String goalText = fullCard ? "закрыть всю карточку"
+            : cells > 0 ? "закрыть " + cells + " " + plural(cells, "клетку", "клетки", "клеток")
             : "закрыть " + lines + " " + plural(lines, "линию", "линии", "линий");
-        String sentence = (lockout ? "Клетка достаётся только первой команде." : "Клетку может закрыть каждая команда.")
+        String sentence = switch (mode) {
+            case "hidden" -> "Клетки скрыты до первой находки.";
+            case "inventory" -> "Предмет должен оставаться у команды.";
+            case "consume" -> "Предмет сдаётся при закрытии клетки.";
+            default -> lockout ? "Клетка достаётся только первой команде." : "Клетку может закрыть каждая команда.";
+        }
             + " Побеждает команда, которая первой сумеет " + goalText + "."
             + (minutes > 0 ? " Лимит " + minutes + " " + plural(minutes, "минута", "минуты", "минут") + "."
                 : minutes == 0 ? " Без лимита времени." : "");
         var chips = new ArrayList<String>();
-        chips.add("Режим: " + (lockout ? "Захват" : "Обычный"));
-        chips.add("Цель: " + goalText);
+        chips.add("Режим · " + label);
+        chips.add("Цель · " + goalText);
         if (lobby != null) {
             if (minutes > 0) chips.add(minutes + " " + plural(minutes, "минута", "минуты", "минут"));
             else if (minutes == 0) chips.add("Без таймера");
@@ -442,14 +447,16 @@ final class NightKit {
                     case "medium" -> "Обычная";
                     case "hard" -> "Сложная";
                     case "extreme" -> "Экстрим";
+                    case "master" -> "Мастер";
                     default -> diff;
                 };
-                chips.add("Сложность: " + name);
+                String mix = o.get("cardMix");
+                chips.add("Сложность · " + (mix != null && !"auto".equals(mix) ? "Свой состав" : name));
             }
             int size = number(o.get("teamSize"), -1);
-            if (size > 0) chips.add("По " + size + " в команде");
+            if (size > 0) chips.add("До " + size + " в команде");
         }
-        return new Rules(preset, sentence, List.copyOf(chips));
+        return new Rules(o.getOrDefault("activeMode", preset), sentence, List.copyOf(chips));
     }
 
     /** Rules card: gold grid glyph + "Игра: preset", the sentence and static chips; returns the bottom y. */
@@ -476,9 +483,9 @@ final class NightKit {
         card(g, x, y, w, h, NightShell.RAISE);
         int gx = x + 8, gy = y + 8;
         for (int rr = 0; rr < 3; rr++) for (int c = 0; c < 3; c++) {
-            g.fill(gx + c * 3, gy + rr * 3, gx + c * 3 + 2, gy + rr * 3 + 2, NightShell.GOLD);
+            g.fill(gx + c * 3, gy + rr * 3, gx + c * 3 + 2, gy + rr * 3 + 2, NightShell.accent().color);
         }
-        title(g, f, "Игра: " + r.preset(), x + 22, y + 8, w - 30, NightShell.GOLD);
+        title(g, f, "Игра · " + r.preset(), x + 22, y + 8, w - 30, NightShell.accent().color);
         int ty = y + 22;
         for (String line : sentence) {
             g.text(f, line, x + 8, ty, NightShell.INK, false);

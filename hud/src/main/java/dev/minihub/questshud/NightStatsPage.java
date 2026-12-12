@@ -15,8 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Статистика (prototype V.stats): one table per statistics category of the match (players, teams, card cells, coins,
- * distances, deaths and mobs), the selected row on the right. The categories with data are the sub-sections of the
- * drilled rail; chips under the strip only when the rail shows the main sections.
+ * distances, deaths and mobs) and the selected row on the right. Categories are selected under the summary strip.
  */
 final class NightStatsPage implements NightSections.Page {
     private static final String PLAYERS = "players", TEAMS = "teams", CELLS = "cells", COINS = "coins", PATH = "path",
@@ -401,10 +400,8 @@ final class NightStatsPage implements NightSections.Page {
         }
         NightKit.strip(g, f, t.kpis());
         NightKit.split(g);
-        // categories as chips, unless the rail lists them: then the table takes the chips' row
-        boolean drilled = tables.size() >= 2 && host.drilled();
-        if (tables.size() >= 2 && !drilled) chips(g, f, t, mx, my);
-        int headY = drilled || tables.size() < 2 ? CHIPS_Y : CHIPS_Y + 18;
+        if (tables.size() >= 2) chips(g, f, t, mx, my);
+        int headY = tables.size() < 2 ? CHIPS_Y : CHIPS_Y + 18;
         top = headY + 15;
         if (t.lines().isEmpty()) {
             NightKit.empty(g, f, t.empty(), NightKit.CX, headY, NightKit.CR - NightKit.CX, 120);
@@ -744,7 +741,7 @@ final class NightStatsPage implements NightSections.Page {
 
     @Override
     public boolean click(NightSections.Host host, double mx, double my, int button) {
-        return button == 0 && hits.click(mx, my);
+        return button == InputConstants.MOUSE_BUTTON_LEFT && hits.click(mx, my);
     }
 
     @Override

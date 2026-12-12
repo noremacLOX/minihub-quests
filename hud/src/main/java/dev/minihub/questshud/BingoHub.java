@@ -32,7 +32,9 @@ final class BingoHub {
     static String viewTeam = "";
 
     /** Where Настройки was opened from, so its back arrow returns there: the results window tab, or the journal view (quests / shop + scroll). */
-    record Origin(boolean results, String tab, boolean shop, int row) {}
+    record Origin(boolean results, String tab, boolean shop, int row, String settingsPage) {
+        Origin(boolean results, String tab, boolean shop, int row) { this(results, tab, shop, row, ""); }
+    }
 
     static Origin settingsOrigin;
 
@@ -141,12 +143,13 @@ final class BingoHub {
         try {
             Snapshot s = BingoBridge.snapshot();
             if (s == null) return;
-            var again = recent.get();
+            boolean lobbyTable = QuestHud.options() != null && QuestHud.options().theme().night() && s.phase() == Phase.LOBBY;
+            var again = lobbyTable ? null : recent.get();
             if (again != null && System.nanoTime() - recentAt < REUSE_NANOS) {
                 client.gui.setScreen(again);
                 return;
             }
-            var screen = ItogiScreen.openBingo(client, "", defaultTab(s));
+            var screen = ItogiScreen.openBingo(client, "", lobbyTable ? NightSections.TABLE : defaultTab(s));
             recent = new WeakReference<>(screen);
             recentAt = System.nanoTime();
         } catch (Throwable e) {

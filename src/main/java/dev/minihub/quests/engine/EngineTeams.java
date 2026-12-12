@@ -3,6 +3,7 @@ package dev.minihub.quests.engine;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,33 +78,59 @@ final class EngineTeams {
         if (team != null && team.getPlayers().contains(name)) server.getScoreboard().removePlayerFromTeam(name, team);
     }
 
-    /**
-     * Match line-up from the online players: players without a pick join the smallest picked team; if nobody picked,
-     * teams of teamSize are formed in preset order (never more than eight).
-     */
+    static int capacity(int teamSize) {
+        return TeamPreset.values().length * teamSize;
+    }
+
+    /** Preserve lobby picks where they fit, then balance free players across enough teams. */
     static void form(MinecraftServer server, List<ServerPlayer> players, int teamSize, Random random) {
-        var playing = new ArrayList<>(players);
+        var ids = players.stream().map(ServerPlayer::getUUID).toList();
+        var lineup = plan(ids, members, teamSize, random);
+        if (lineup == null) throw new IllegalArgumentException("Match roster exceeds team capacity");
         for (UUID id : List.copyOf(members.keySet())) {
-            if (playing.stream().noneMatch(player -> player.getUUID().equals(id))) remove(server, id);
+            if (!lineup.containsKey(id)) remove(server, id);
         }
-        var free = new ArrayList<ServerPlayer>();
-        for (ServerPlayer player : playing) if (of(player.getUUID()) == null) free.add(player);
-        Collections.shuffle(free, random);
-        if (members.isEmpty()) {
-            int teams = Math.min(TeamPreset.values().length, Math.max(1, (free.size() + teamSize - 1) / teamSize));
-            for (int i = 0; i < free.size(); i++) put(server, free.get(i), TeamPreset.values()[i % teams]);
-            return;
+        for (var player : players) {
+            var preset = lineup.get(player.getUUID());
+            if (of(player.getUUID()) != preset) put(server, player, preset);
         }
-        for (ServerPlayer player : free) {
-            var sizes = new EnumMap<TeamPreset, Integer>(TeamPreset.class);
-            members.values().forEach(team -> sizes.merge(team, 1, Integer::sum));
-            TeamPreset smallest = null;
-            for (TeamPreset preset : TeamPreset.values()) {
-                Integer size = sizes.get(preset);
-                if (size != null && (smallest == null || size < sizes.get(smallest))) smallest = preset;
+    }
+
+    static Map<UUID, TeamPreset> plan(List<UUID> players, Map<UUID, TeamPreset> picks, int teamSize, Random random) {
+        if (players.size() > capacity(teamSize)) return null;
+        var available = new HashSet<>(players);
+        var lineup = new LinkedHashMap<UUID, TeamPreset>();
+        var sizes = new EnumMap<TeamPreset, Integer>(TeamPreset.class);
+        // Keep earlier choices first if the host reduced the limit after players picked teams.
+        picks.forEach((id, team) -> {
+            int size = sizes.getOrDefault(team, 0);
+            if (available.contains(id) && size < teamSize) {
+                lineup.put(id, team);
+                sizes.put(team, size + 1);
             }
-            put(server, player, smallest);
+        });
+        int needed = Math.ceilDiv(players.size(), teamSize);
+        for (TeamPreset team : TeamPreset.values()) {
+            if (sizes.size() >= needed) break;
+            sizes.putIfAbsent(team, 0);
         }
+        var free = new ArrayList<>(players);
+        free.removeAll(lineup.keySet());
+        Collections.shuffle(free, random);
+        for (UUID id : free) {
+            TeamPreset smallest = null;
+            int fewest = teamSize;
+            for (var entry : sizes.entrySet()) {
+                if (entry.getValue() < fewest) {
+                    smallest = entry.getKey();
+                    fewest = entry.getValue();
+                }
+            }
+            if (smallest == null) throw new IllegalStateException("No free team slot");
+            lineup.put(id, smallest);
+            sizes.put(smallest, fewest + 1);
+        }
+        return lineup;
     }
 
     /** Teams that have members, in preset order. */

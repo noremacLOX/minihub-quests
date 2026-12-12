@@ -1,5 +1,6 @@
 package dev.minihub.questshud;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.minihub.questwire.EngineWire;
 import dev.minihub.questwire.ItogiData;
 import java.util.ArrayList;
@@ -238,7 +239,7 @@ final class NightResultsPage implements NightSections.Page {
 
     @Override
     public boolean click(NightSections.Host host, double mx, double my, int button) {
-        return button == 0 && hits.click(mx, my);
+        return button == InputConstants.MOUSE_BUTTON_LEFT && hits.click(mx, my);
     }
 
     @Override

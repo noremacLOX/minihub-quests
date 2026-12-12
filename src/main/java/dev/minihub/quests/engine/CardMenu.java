@@ -84,6 +84,11 @@ final class CardMenu extends ChestMenu {
     }
 
     private static ItemStack cellStack(MatchView view, MatchView.CellView cell, String mineKey) {
+        if (Engine.hidden(cell)) {
+            var paper = new ItemStack(Items.PAPER);
+            paper.set(DataComponents.CUSTOM_NAME, Component.literal("Скрытая клетка"));
+            return paper;
+        }
         boolean done = !mineKey.isEmpty() && cell.capturedBy(mineKey);
         boolean closed = !done && view.lockout() && !cell.lockedBy().isEmpty();
         var stack = Engine.cellIcon(cell);

@@ -14,8 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 
 /**
- * "Магазин" (prototype V.shop) inside the journal: the offer categories (sub-sections in the drilled rail, else chips in
- * the strip), offer tiles in three columns and the selected offer with price, target choice and the buy / equip button.
+ * Shop categories in the content strip, offer tiles in three columns and details for the selected offer.
  * Buying rules are the journal's (canAct / act).
  */
 final class NightShopPage implements NightSections.Page {
@@ -34,7 +33,11 @@ final class NightShopPage implements NightSections.Page {
     private long confirmAt;
     private int targetTop, targetRows, targetCount;
     /** Top of the offer grid: TOP under the chip strip, higher while the rail lists the categories. */
-    private int listTop = TOP;
+    private final NightSearch search = new NightSearch(() -> {
+        scroll.offset = 0;
+        confirming = false;
+    });
+    @Override public NightSearch search() { return search; }
 
     @Override public String title() { return "Магазин"; }
     @Override public String icon() { return BingoTabs.ICON_SHOP; }
@@ -43,6 +46,7 @@ final class NightShopPage implements NightSections.Page {
 
     @Override
     public void reset(NightSections.Host host) {
+        search.reset();
         section = null;
         offer = null;
         target = null;
@@ -115,9 +119,9 @@ final class NightShopPage implements NightSections.Page {
         return out;
     }
 
-    private static List<JournalState.Offer> inTab(CatalogDisplay catalog, List<JournalState.Offer> offers, String tab) {
+    private List<JournalState.Offer> inTab(CatalogDisplay catalog, List<JournalState.Offer> offers, String tab) {
         List<JournalState.Offer> out = new ArrayList<>();
-        for (var o : offers) if (display(catalog, o).section().equals(tab)) out.add(o);
+        for (var o : offers) if (display(catalog, o).section().equals(tab) && search.matches(o.title())) out.add(o);
         return out;
     }
 
@@ -205,22 +209,14 @@ final class NightShopPage implements NightSections.Page {
         var offers = journal.offers() == null ? List.<JournalState.Offer>of() : journal.offers();
         var list = resolve(catalog, offers);
         var tabs = tabs(catalog, offers);
-        // the rail lists the categories: no chip strip, the grid and the detail start under the top bar
-        boolean drilled = tabs.size() >= 2 && host.drilled();
-        listTop = drilled ? NightKit.LIFT_Y + 7 : TOP;
-        if (drilled) {
-            NightKit.split(g, NightKit.LIFT_Y);
-            coins(g, font, data);
-        } else {
-            NightKit.stripLine(g);
-            chips(g, font, catalog, journal, tabs, mx, my);
-            NightKit.split(g);
-        }
+        NightKit.stripLine(g);
+        chips(g, font, catalog, journal, tabs, mx, my);
+        NightKit.split(g);
         if (list.isEmpty()) {
-            NightKit.empty(g, font, "Сейчас в магазине ничего нет", NightKit.CX, NightKit.BODY_Y, NightKit.CR - NightKit.CX, NightKit.BOTTOM - NightKit.BODY_Y);
+            NightKit.empty(g, font, search.empty() ? "Сейчас в магазине ничего нет" : "В этой категории ничего не найдено", NightKit.CX, NightKit.BODY_Y, NightKit.CR - NightKit.CX, NightKit.BOTTOM - NightKit.BODY_Y);
             return;
         }
-        int top = listTop;
+        int top = TOP;
         int rows = (list.size() + 2) / 3;
         int content = rows * ROW - (ROW - TH);
         int view = NightKit.BOTTOM - top;
@@ -240,21 +236,11 @@ final class NightShopPage implements NightSections.Page {
         }
         g.disableScissor();
         NightMatchPages.scrollbar(g, NightKit.CR + 4, top, NightKit.BOTTOM, scroll.offset, content);
-        if (sel != null) detail(g, host, font, journal, data, catalog, sel, mx, my, drilled ? -17 : 0);
+        if (sel != null) detail(g, host, font, journal, data, catalog, sel, mx, my);
     }
 
     /** Drilled rail: the coin balance and the note at the top of the detail column, where the strip was. */
-    private static void coins(GuiGraphicsExtractor g, Font font, JournalState data) {
-        int x = NightKit.DX, w = NightKit.DR - NightKit.DX;
-        JournalScreen.coin(g, x, NightKit.LIFT_Y + 6);
-        var value = NightMatchPages.bold(NominationsCore.group(data.coins()));
-        g.text(font, value, x + 12, NightKit.LIFT_Y + 7, NightShell.GOLD, false);
-        int vx = x + 12 + font.width(value) + 4;
-        NightKit.cut(g, font, NominationsCore.plural(data.coins(), "монета", "монеты", "монет"), vx, NightKit.LIFT_Y + 7, x + w - vx, NightShell.MUTED);
-        NightKit.small(g, font, NOTE, x, NightKit.LIFT_Y + 19, w, NightShell.MUTED);
-    }
-
-    /** Not drilled: the category chips in the strip (one "…" chip when they do not fit) and the note at its right. */
+    /** Category chips and the shop note in the content strip. */
     private void chips(GuiGraphicsExtractor g, Font font, CatalogDisplay catalog, NightSections.JournalHost journal, List<Tab> tabs,
             int mx, int my) {
         int cx = NightKit.CX;
@@ -324,17 +310,17 @@ final class NightShopPage implements NightSections.Page {
     }
 
     private void detail(GuiGraphicsExtractor g, NightSections.Host host, Font font, NightSections.JournalHost journal,
-            JournalState data, CatalogDisplay catalog, JournalState.Offer o, int mx, int my, int dy) {
+            JournalState data, CatalogDisplay catalog, JournalState.Offer o, int mx, int my) {
         int x = NightKit.DX, w = NightKit.DR - NightKit.DX;
         var display = display(catalog, o);
         boolean effects = o.section() == ShopSection.EFFECTS;
         var choices = display.target() ? targets(data, o.id()) : List.<JournalState.Target>of();
         if (target != null && choices.stream().noneMatch(t -> t.id().equals(target))) target = null;
-        NightMatchPages.iconBox(g, x, 82 + dy, 28);
-        art(g, host, catalog, o, x + 2, 84 + dy, 24);
-        if (NightKit.lines(font, o.title(), w - 34).size() > 1) NightKit.wrap(g, font, o.title(), x + 34, 85 + dy, w - 34, NightShell.INK, 2);
-        else NightKit.title(g, font, o.title(), x + 34, 92 + dy, w - 34, NightShell.INK);
-        int y = NightKit.wrap(g, font, o.description(), x, 116 + dy, w, NightShell.MUTED, display.target() ? 3 : 8) + 6;
+        NightMatchPages.iconBox(g, x, 82, 28);
+        art(g, host, catalog, o, x + 2, 84, 24);
+        if (NightKit.lines(font, o.title(), w - 34).size() > 1) NightKit.wrap(g, font, o.title(), x + 34, 85, w - 34, NightShell.INK, 2);
+        else NightKit.title(g, font, o.title(), x + 34, 92, w - 34, NightShell.INK);
+        int y = NightKit.wrap(g, font, o.description(), x, 116, w, NightShell.MUTED, display.target() ? 3 : 8) + 6;
         if (o.active()) g.text(font, "Надето", x, y, NightShell.MINT, false);
         else if (o.owned()) g.text(font, "Уже куплено", x, y, NightShell.MINT, false);
         else {
@@ -352,7 +338,7 @@ final class NightShopPage implements NightSections.Page {
         y += 12;
         if (!o.blocked().isEmpty()) y = NightKit.wrap(g, font, o.blocked(), x, y, w, NightShell.ROSE, 2) + 2;
         boolean extra = confirming || effects;
-        int buttonsTop = extra ? 272 : 296;
+        int buttonsTop = extra ? 272 : NightShell.ACTION_Y;
         if (display.target()) {
             y += 2;
             NightKit.cut(g, font, display.targetPrompt(), x, y, w, NightShell.MUTED);
@@ -391,10 +377,10 @@ final class NightShopPage implements NightSections.Page {
             : data.coins() < o.price() ? "Не хватает монет"
             : display.target() && target == null ? "Выбери цель"
             : confirming ? "Точно купить?" : "Купить за " + o.price();
-        boolean over = NightMatchPages.inside(mx, my, x, 296, w, 20);
-        NightShell.button(g, font, x, 296, w, 20, label, NightShell.Style.PRIMARY, ok, over && ok);
+        boolean over = NightMatchPages.inside(mx, my, x, NightShell.ACTION_Y, w, NightShell.BTN_GO_H);
+        NightShell.button(g, font, x, NightShell.ACTION_Y, w, NightShell.BTN_GO_H, label, NightShell.Style.PRIMARY, ok, over && ok);
         if (over && ok) NightMatchPages.hand(g);
-        hits.add(x, 296, w, 20, () -> act(journal));
+        if (ok) hits.add(x, NightShell.ACTION_Y, w, NightShell.BTN_GO_H, () -> act(journal));
         if (confirming) {
             boolean co = NightMatchPages.inside(mx, my, x, 272, w, 18);
             NightShell.button(g, font, x, 272, w, 18, "Отменить", NightShell.Style.PLAIN, true, co);
@@ -453,7 +439,7 @@ final class NightShopPage implements NightSections.Page {
         if (journal.offers() == null) return false;
         var list = inTab(journal.catalog(), journal.offers(), section == null ? "" : section);
         int rows = (list.size() + 2) / 3;
-        return scroll.wheel(amount, ROW, rows * ROW - (ROW - TH), NightKit.BOTTOM - listTop);
+        return scroll.wheel(amount, ROW, rows * ROW - (ROW - TH), NightKit.BOTTOM - TOP);
     }
 
     @Override
@@ -461,6 +447,10 @@ final class NightShopPage implements NightSections.Page {
         var journal = host.journal();
         if (journal == null || journal.data() == null) return false;
         int key = e.key();
+        if (key == InputConstants.KEY_ESCAPE && confirming) {
+            confirming = false;
+            return true;
+        }
         if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
             act(journal);
             return true;
@@ -482,7 +472,7 @@ final class NightShopPage implements NightSections.Page {
         index = Math.clamp(index + dir, 0, list.size() - 1);
         select(list.get(index).id());
         int y = (index / 3) * ROW;
-        int view = NightKit.BOTTOM - listTop;
+        int view = NightKit.BOTTOM - TOP;
         if (y < scroll.offset) scroll.offset = y;
         else if (y + TH > scroll.offset + view) scroll.offset = y + TH - view;
         return true;

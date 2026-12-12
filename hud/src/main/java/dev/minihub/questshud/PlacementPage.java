@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * Bingo mod is not installed), the event plate, the score, time and info panels (position,
  * size and on-off in JournalOptions) and the map pointer card of the mapslot module (read through reflection; absent when
  * the module is not installed). Two presets lay all of them out at once.
- * Drag the inside of an element to move it, drag its edge or corner to scale it (aspect ratio kept, 5 % steps). Clicking an
+ * Drag an element to move it, or drag one of its four corners to scale it (aspect ratio kept, 5 % steps). Clicking an
  * element (or its row) selects it: the right column then shows that window's own settings (Показывать, Размер, Текст ...).
  * The mock itself can be zoomed (mouse wheel, 100..400 %, or the controls in its corner) and panned by dragging empty space,
  * so small panels stay easy to see and grab on large monitors.
@@ -90,7 +90,7 @@ final class PlacementPage implements SettingsHooks.Page {
     // layout of the last frame (journal window units)
     private int miniX, miniY, miniW, miniH, screenW = 1, screenH = 1, colX, colW;
     private int normH = 26, gap = 6, presetY;
-    private final int[] presetX = new int[3], presetW = new int[3];
+    private final int[] presetX = new int[4], presetW = new int[4];
     /** The right column shows the "Моменты на экране" toggles (opened by the button under the mock). */
     private boolean moments;
     private final List<Item> listed = new ArrayList<>();
@@ -342,9 +342,9 @@ final class PlacementPage implements SettingsHooks.Page {
         layoutControls(font);
         int room = (ctrlW > 0 ? ctrlX - 6 : x + w) - x;
         String hint = null;
-        for (String candidate : new String[] {"Двигай окна, тяни за край или угол - размер. Колесо - приближение. Alt - без магнита",
-            "Двигай окна на макете, тяни за край или угол - размер. Колесо мыши - приближение",
-            "Двигай окна, тяни за край или угол. Колесо - приближение", "Колесо мыши - приближение"}) {
+        for (String candidate : new String[] {"Двигай окна, тяни за угол - размер. Колесо - приближение. Alt - без магнита",
+            "Двигай окна на макете, тяни за угол - размер. Колесо мыши - приближение",
+            "Двигай окна, тяни за угол. Колесо - приближение", "Угол · размер. Край · перемещение", "Угол · размер"}) {
             if (font.width(candidate) <= room) { hint = candidate; break; }
         }
         if (hint != null) g.text(font, hint, x, y + (ZOOM_H - 8) / 2, look.ink(), false);
@@ -356,13 +356,13 @@ final class PlacementPage implements SettingsHooks.Page {
         g.fill(miniX - 1, miniY - 1, miniX + miniW + 1, miniY + miniH + 1, night ? 0xFF000000 : look.line());
         g.enableScissor(miniX, miniY, miniX + miniW, miniY + miniH);
         g.fill(miniX, miniY, miniX + miniW, miniY + miniH, 0xFF20262E);
-        g.fill(miniX, Math.round(sy(screenH * 2 / 3f)), miniX + miniW, miniY + miniH, 0xFF2B3A22);
-        int hotL = Math.round(sx((screenW - 182) / 2f)), hotR = Math.round(sx((screenW + 182) / 2f));
-        int hotB = Math.round(sy(screenH - 1)), hotT = Math.min(Math.round(sy(screenH - 23)), hotB - 3);
-        g.fill(hotL, hotT, hotR, hotB, 0xFF474A52);
-        int z = Math.max(1, zoomPct / 100), cx = Math.round(sx(screenW / 2f)), cy = Math.round(sy(screenH / 2f));
-        g.fill(cx - 3 * z, cy, cx + 4 * z, cy + z, 0xFFB8B8B8);
-        g.fill(cx, cy - 3 * z, cx + z, cy + 4 * z, 0xFFB8B8B8);
+        g.pose().pushMatrix();
+        g.pose().translate(miniX, miniY).scale(kz).translate(-viewX, -viewY);
+        if (!PlacementScene.draw(g, mc, screenW, screenH)) {
+            g.fill(0, screenH * 2 / 3, screenW, screenH, 0xFF2B3A22);
+        }
+        PlacementScene.hud(g, mc);
+        g.pose().popMatrix();
 
         drawCentreGuides(g);
 
@@ -372,7 +372,7 @@ final class PlacementPage implements SettingsHooks.Page {
             g.pose().pushMatrix();
             g.pose().translate(miniX, miniY).scale(kz).translate(-viewX, -viewY);
             switch (item) {
-                case BINGO -> drawCardMock(g, r);
+                case BINGO -> { if (!ownCard() || !EngineCardHud.preview(g, mc, r)) drawCardMock(g, r); }
                 case PLATE -> MatchEventHud.preview(g, mc, options, options.eventHudPosition());
                 case SCORE, TIME, INFO -> MatchPanelsHud.preview(g, mc, options, kind(item));
                 default -> MapSlotLink.drawSample(g, font, screenW, screenH);
@@ -394,7 +394,7 @@ final class PlacementPage implements SettingsHooks.Page {
         g.disableScissor();
         drawZoomControls(g, look, mouseX, mouseY);
 
-        // cursor: diagonal arrows on corners, straight arrows on edges, the move cross only for moving a window / the view
+        // Corners resize. The sides and the centre move the panel.
         Hit cursor = dragging != null ? new Hit(dragging, dragEdges) : hover;
         if (cursor != null) {
             int e = cursor.edges();
@@ -404,8 +404,6 @@ final class PlacementPage implements SettingsHooks.Page {
                 boolean left = (e & E_L) != 0, top = (e & E_T) != 0;
                 type = left == top ? Diagonal.NWSE : Diagonal.NESW; // top-left and bottom-right: NW-SE
             }
-            else if (horizontal) type = CursorTypes.RESIZE_EW;
-            else if (vertical) type = CursorTypes.RESIZE_NS;
             else type = CursorTypes.RESIZE_ALL;
             g.requestCursor(type);
         } else if (panning && zoomPct > ZOOM_MIN) g.requestCursor(CursorTypes.RESIZE_ALL);
@@ -413,20 +411,23 @@ final class PlacementPage implements SettingsHooks.Page {
 
         // presets under the miniature: buttons share its width in proportion to their labels
         presetY = miniY + miniH + 3;
+        String[] buttons = night() ? new String[] {"Стандарт", "Минимум", "Всё выключить", "Моменты"} : BUTTONS;
         int sum = 0;
-        for (String name : BUTTONS) sum += font.width(name) + 12;
-        float stretch = (miniW - (BUTTONS.length - 1) * 4) / (float) sum;
+        for (String name : buttons) sum += font.width(name) + 12;
+        float stretch = (miniW - (buttons.length - 1) * 4) / (float) sum;
         int px = miniX;
-        for (int i = 0; i < BUTTONS.length; i++) {
+        for (int i = 0; i < buttons.length; i++) {
             presetX[i] = px;
-            presetW[i] = i == BUTTONS.length - 1 ? miniX + miniW - px : Math.round((font.width(BUTTONS[i]) + 12) * stretch);
-            boolean momentsButton = i == PRESETS.length;
-            look.button(g, presetX[i], presetY, presetW[i], PRESET_H, BUTTONS[i], momentsButton && moments, mouseX, mouseY);
+            presetW[i] = i == buttons.length - 1 ? miniX + miniW - px : Math.round((font.width(buttons[i]) + 12) * stretch);
+            boolean momentsButton = i == buttons.length - 1;
+            look.button(g, presetX[i], presetY, presetW[i], PRESET_H, buttons[i], momentsButton && moments, mouseX, mouseY);
             final int index = i;
             zones.add(new Zone(presetX[i], presetY, presetW[i], PRESET_H, () -> {
                 if (momentsButton) {
                     moments = !moments;
                     selected = null;
+                } else if (index == PRESETS.length) {
+                    for (var item : Item.values()) if (toggle(item)) setEnabled(item, false);
                 } else applyPreset(index);
             }));
             px += presetW[i] + 4;
@@ -652,7 +653,7 @@ final class PlacementPage implements SettingsHooks.Page {
             g.text(font, size, colX + colW - 8 - sizeW, by + 7, look.muted(), false);
             if (toggle(item)) {
                 look.toggle(g, colX + 8, by + 5, item.label, enabled(item), mouseX, mouseY);
-                zones.add(new Zone(colX + 4, by + 2, 24 + font.width(item.label), 18, () -> setEnabled(picked, !enabled(picked))));
+                zones.add(new Zone(colX + 4, by + 2, (night() ? 34 : 24) + font.width(item.label), 18, () -> setEnabled(picked, !enabled(picked))));
             } else {
                 g.text(font, item.label, colX + 10, by + 7, look.ink(), false);
             }
@@ -751,7 +752,7 @@ final class PlacementPage implements SettingsHooks.Page {
             by += 22 + 5;
         }
 
-        var lines = font.split(Component.literal("Размер меняется и на макете: тяни окно за край или угол."), colW - 8);
+        var lines = font.split(Component.literal("Размер меняется и на макете: тяни окно за угол."), colW - 8);
         for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), colX + 4, by + 2 + i * 10, look.muted(), false);
     }
 
@@ -820,11 +821,11 @@ final class PlacementPage implements SettingsHooks.Page {
             if (r == null) continue;
             float l = sx(r[0]), t = sy(r[1]), rr = l + r[2] * kz, b = t + r[3] * kz;
             if (mx < l - 3 || mx > rr + 3 || my < t - 3 || my > b + 3) continue;
-            float zx = Math.clamp((rr - l) / 3f, 2.5f, 5f), zy = Math.clamp((b - t) / 3f, 2.5f, 5f);
+            float zx = Math.min((rr - l) / 3f, 5f), zy = Math.min((b - t) / 3f, 5f);
             int edges = 0;
             if (mx < l + zx) edges |= E_L; else if (mx > rr - zx) edges |= E_R;
             if (my < t + zy) edges |= E_T; else if (my > b - zy) edges |= E_B;
-            return new Hit(item, edges);
+            return new Hit(item, Integer.bitCount(edges) == 2 ? edges : 0);
         }
         return null;
     }
@@ -850,7 +851,7 @@ final class PlacementPage implements SettingsHooks.Page {
                 return true;
             }
         }
-        // grab an element on the miniature: inside = move, edge or corner = scale
+        // grab an element on the miniature: corner = scale, all other grips = move
         Hit hit = hit(mx, my);
         if (hit != null) {
             float[] r = rect(hit.item());
@@ -904,7 +905,7 @@ final class PlacementPage implements SettingsHooks.Page {
         return true;
     }
 
-    /** Edge or corner drag: the new size follows the mouse, the opposite side stays put, the aspect ratio is kept. */
+    /** Corner drag: the new size follows the mouse, the opposite side stays put, the aspect ratio is kept. */
     private void resizeDrag(double gx, double gy) {
         float[] r0 = dragStart;
         if (r0 == null || r0[2] <= 0 || r0[3] <= 0) return;

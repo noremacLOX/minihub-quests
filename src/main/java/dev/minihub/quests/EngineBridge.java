@@ -11,12 +11,23 @@ import net.minecraft.server.level.ServerPlayer;
 public final class EngineBridge {
     private EngineBridge() {}
 
+    public static String defaultQuestMode() { return QuestsMod.ROUNDS.nextMode().name().toLowerCase(java.util.Locale.ROOT); }
+
+    public static String workshopEventTemplate() { return BingoMatchEvents.activeTemplate(); }
+
+    public static String eventTemplateTitle(String id) { return BingoMatchEvents.templateTitle(id); }
+
     public static <T> T readJson(Path path, Class<T> type) throws IOException {
         return QuestAccounts.readJson(path, type);
     }
 
     public static void writeJson(Path path, Object value) throws IOException {
         QuestAccounts.writeJson(path, value);
+    }
+
+    public static int coins(ServerPlayer player) {
+        var account = QuestsMod.session(player).account;
+        return account == null ? -1 : account.coins();
     }
 
     public static boolean canConfigure(CommandSourceStack source) {

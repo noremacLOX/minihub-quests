@@ -79,9 +79,10 @@ final class MatchEventHud {
     }
 
     static void preview(GuiGraphicsExtractor g, Minecraft client, JournalOptions options, JournalOptions.HudPosition position) {
-        int width = begin(g, client, options.eventHudScale(), position, 1, extraWidth(PREVIEW));
+        var current = previewStatus();
+        int width = begin(g, client, options.eventHudScale(), position, 1, extraWidth(current));
         if (width == 0) return;
-        drawEvent(g, client, width, options.theme(), PREVIEW, options.eventHudAlign());
+        drawEvent(g, client, width, options.theme(), current, options.eventHudAlign());
         g.pose().popMatrix();
     }
 
@@ -104,11 +105,15 @@ final class MatchEventHud {
     static float[] previewSize(Minecraft client, JournalOptions options) {
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int extra = extraWidth(PREVIEW);
+        int extra = extraWidth(previewStatus());
         float scale = Math.min(options.eventHudScale() > 0 ? options.eventHudScale() : 1f, (screenWidth - 2 * EDGE_MARGIN) / (160f + extra));
         scale = Math.min(scale, (screenHeight - TOP_MARGIN - EDGE_MARGIN) / 34f);
         int width = Math.min(BASE_WIDTH + extra, (int) ((screenWidth - 2 * EDGE_MARGIN) / scale));
         return new float[] {width * scale, 34 * scale};
+    }
+
+    private static MatchEventStatus.Combo previewStatus() {
+        return status.nextSeconds() >= 0 ? status : PREVIEW;
     }
 
     /** The plate (event or sabotage row) is on screen now, so the capture popups must stay clear of it. */

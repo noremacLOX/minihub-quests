@@ -1,5 +1,6 @@
 package dev.minihub.quests.engine;
 
+import dev.minihub.questwire.StarterKit;
 import dev.minihub.questwire.EngineWire;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,9 +24,15 @@ final class Match {
     final int number;
     final BlockPos centre;
     final String goal;
-    final int goalLines;
-    final boolean fullCard, lockout;
-    final int timeLimitSec;
+    final int goalLines, goalCells;
+    final List<StarterKit.Slot> kit;
+    final boolean refillKit;
+    final String eventTemplate;
+    final String questMode;
+    final boolean lockout;
+    final String mode;
+    int timeLimitSec;
+    boolean paused;
     final List<Slot> cells = new ArrayList<>();
     final List<Side> teams = new ArrayList<>();
     final List<EngineWire.Feed> feed = new ArrayList<>();
@@ -47,6 +54,7 @@ final class Match {
         Stat<?> stat;
         AdvancementHolder advancement;
         final List<String> captured = new ArrayList<>();
+        final Set<String> credited = new HashSet<>();
         final Map<String, UUID> capturers = new LinkedHashMap<>();
         String lockedBy = "";
 
@@ -74,8 +82,13 @@ final class Match {
         this.centre = centre;
         goal = config.goalText();
         goalLines = config.goalLines;
-        fullCard = config.fullCard;
+        goalCells = config.fullCard ? 25 : config.goalCells;
+        kit = StarterKit.decode(config.kit);
+        refillKit = StarterKit.repeats(config.kit);
+        eventTemplate = config.eventTemplate;
+        questMode = "auto".equals(config.questMode) ? dev.minihub.quests.EngineBridge.defaultQuestMode() : config.questMode;
         lockout = config.lockout;
+        mode = config.mode();
         timeLimitSec = config.timeLimitMin * 60;
     }
 
@@ -114,12 +127,12 @@ final class Match {
     }
 
     boolean reached(Side side) {
-        return fullCard ? side.cells >= cells.size() : side.lines >= goalLines;
+        return goalCells > 0 ? side.cells >= goalCells : side.lines >= goalLines;
     }
 
     boolean canStillReach(Side side) {
         if (!lockout) return cells.stream().anyMatch(slot -> !slot.captured.contains(side.preset.key));
-        if (fullCard) return cells.stream().allMatch(slot -> slot.lockedBy.isEmpty() || slot.lockedBy.equals(side.preset.key));
+        if (goalCells > 0) return side.cells + cells.stream().filter(slot -> slot.lockedBy.isEmpty()).count() >= goalCells;
         return reachableLines(side.preset.key) >= goalLines;
     }
 

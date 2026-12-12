@@ -138,6 +138,8 @@ public final class NightSections {
 
         void extract(GuiGraphicsExtractor g, Host host, int mouseX, int mouseY, float tick);
 
+        default NightSearch search() { return null; }
+
         default boolean click(Host host, double mx, double my, int button) { return false; }
 
         /** amount = vertical wheel, > 0 = up. */
@@ -157,23 +159,20 @@ public final class NightSections {
         /** Footer hint, null = the host's default (close keys). */
         default String hint(Host host) { return null; }
 
-        /**
-         * Sub-sections (categories, tabs) of the page for the drilled rail: with two or more the rail shows them instead
-         * of the main sections while the page is open, and the page should skip its own tab strip when host.drilled().
-         */
+        /** Sub-sections available in the page and its folder, if present. */
         default List<Sub> subs(Host host) { return List.of(); }
 
         /** Id of the shown sub-section; null or unknown = the first. */
         default String sub(Host host) { return null; }
 
-        /** Rail click on a sub-section. */
+        /** Select a sub-section. */
         default void openSub(Host host, String id) {}
 
-        /** Back row / Esc of the drilled rail: true = the page stepped back itself (the host then leaves the rail alone). */
+        /** Return true if the page handled Escape by stepping back within its content. */
         default boolean back(Host host) { return false; }
     }
 
-    /** One sub-section of a page in the drilled rail. */
+    /** One sub-section of a page. */
     public record Sub(String id, String icon, String label) {}
 
     public interface Host {
@@ -211,48 +210,6 @@ public final class NightSections {
         /** Logical coords. */
         void tooltip(java.util.List<net.minecraft.network.chat.Component> lines, int x, int y);
 
-        /** True while the rail lists the open page's sub-sections (when it has two or more): skip the in-page tab strip. */
-        default boolean drilled() { return false; }
-    }
-
-    // ---- drill-down rail ----
-
-    /** The sub-sections of an open page as the drilled rail shows them ({@link Page#subs}). */
-    interface Drill {
-        List<Sub> subs();
-
-        /** Shown sub-section id, never null. */
-        String current();
-
-        void open(String id);
-
-        default String label(String id) {
-            for (var s : subs()) if (s.id().equals(id)) return s.label();
-            return "";
-        }
-    }
-
-    /** Drill of a page, null = the rail entry does not drill down (fewer than two sub-sections or a failing page). */
-    static Drill drill(Page page, Host host) {
-        if (page == null || host == null) return null;
-        try {
-            var subs = page.subs(host);
-            return subs != null && subs.size() >= 2 ? new NativeDrill(page, host, List.copyOf(subs)) : null;
-        } catch (RuntimeException | LinkageError e) {
-            LOG.debug("Night page drill failed: {}", String.valueOf(e));
-            return null;
-        }
-    }
-
-    private record NativeDrill(Page page, Host host, List<Sub> subs) implements Drill {
-        @Override
-        public String current() {
-            String id = page.sub(host);
-            for (var s : subs) if (s.id().equals(id)) return id;
-            return subs.getFirst().id();
-        }
-
-        @Override public void open(String id) { page.openSub(host, id); }
     }
 
     public interface JournalHost {

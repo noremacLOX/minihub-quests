@@ -1,5 +1,6 @@
 package dev.minihub.quests.engine;
 
+import dev.minihub.questwire.CardMix;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -77,13 +78,7 @@ public final class CellPool {
         }
     }
 
-    /** Cells per tier S, A, B, C, D for each difficulty. */
-    private static final Map<String, int[]> PRESETS = Map.of(
-        "easy", new int[]{0, 0, 2, 8, 15},
-        "medium", new int[]{0, 1, 5, 9, 10},
-        "hard", new int[]{1, 3, 7, 8, 6},
-        "extreme", new int[]{3, 6, 7, 6, 3});
-    static final int CARD = 25;
+    static final int CARD = CardMix.SIZE;
     private static final String BUNDLED = "/bingo_night/cells.json";
 
     private final Map<String, Def> byId;
@@ -223,12 +218,26 @@ public final class CellPool {
      * missing cells of a tier come from the nearest tiers (easier first). Never two cells of one group, at most maxTasks
      * non-item cells; both rules are relaxed only when the pool is too small otherwise.
      */
-    List<Def> deal(Random random, String difficulty, int maxTasks) {
-        int[] want = PRESETS.getOrDefault(difficulty, PRESETS.get("medium")).clone();
+    List<Def> deal(Random random, String difficulty, CardMix mix, int maxTasks, java.util.Map<String, Integer> startingItems) {
+        int[] want = CardMix.preset(difficulty);
         var tiers = new EnumMap<Tier, List<Def>>(Tier.class);
         for (Tier tier : Tier.values()) tiers.put(tier, new ArrayList<>());
-        for (Def def : byId.values()) tiers.get(def.tier()).add(def);
+        for (Def def : byId.values()) {
+            if (def.kind() == Kind.ITEM && startingItems.getOrDefault(def.item(), 0) >= def.count()) continue;
+            if (def.kind() == Kind.ANY_OF && def.items().stream().anyMatch(id -> startingItems.getOrDefault(id, 0) >= def.count())) continue;
+            tiers.get(def.tier()).add(def);
+        }
         for (var list : tiers.values()) Collections.shuffle(list, random);
+        if (mix != null) {
+            var candidates = new ArrayList<Def>();
+            for (var list : tiers.values()) for (Def def : list) {
+                if (mix.filter() == CardMix.Filter.ITEMS && def.kind().task()) continue;
+                if (mix.filter() == CardMix.Filter.TASKS && !def.kind().task()) continue;
+                candidates.add(def);
+            }
+            var chosen = ExactCardDeal.pick(candidates, mix.counts(), mix.filter() == CardMix.Filter.TASKS ? CARD : maxTasks, random);
+            return chosen;
+        }
         var deal = new Deal(maxTasks);
         Tier[] all = Tier.values();
         for (int t = 0; t < all.length; t++) want[t] -= deal.take(tiers.get(all[t]), want[t], false, false);

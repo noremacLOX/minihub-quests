@@ -488,6 +488,20 @@ public final class BingoCommands {
 
     // ---------------------------------------------------------------- operator commands
 
+    public static int eventNow(CommandSourceStack source) {
+        if (!QuestsMod.canConfigure(source) || Engine.phase() != Engine.Phase.LIVE) return fail(source, "Матч не идёт.");
+        return reply(source, BingoMatchEvents.startNow(source.getServer()), "Ивент запущен.");
+    }
+
+    public static int bonus(CommandSourceStack source) {
+        if (!QuestsMod.canConfigure(source) || Engine.phase() != Engine.Phase.LIVE) return fail(source, "Матч не идёт.");
+        int count = 0;
+        for (var player : source.getServer().getPlayerList().getPlayers()) {
+            if (Engine.onRoster(player.getUUID()) && changeCoins(source, player, 100, "give") > 0) count++;
+        }
+        return count;
+    }
+
     private static int changeCoins(CommandSourceStack source, ServerPlayer target, int amount, String kind) {
         var account = QuestsMod.session(target).account;
         String name = target.getGameProfile().name();

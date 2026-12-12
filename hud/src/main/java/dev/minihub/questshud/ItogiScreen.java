@@ -81,6 +81,7 @@ public final class ItogiScreen extends Screen implements ItogiView {
     private int bodyX, bodyY, bodyW, bodyH;
     // night theme sections (NightSections): the selected section, an old panel opened over it, the tab asked for at open
     private String nightId;
+    private final NightFolder nightFolder = new NightFolder();
     private String nightExtra;
     private String nightTab;
     /** The selected section is not on the rail (opened by a page through Host.open). */
@@ -88,12 +89,7 @@ public final class ItogiScreen extends Screen implements ItogiView {
     private final java.util.Set<String> brokenPages = new java.util.HashSet<>();
     private final NightHost nightHost = new NightHost();
     private static final org.slf4j.Logger NIGHT_LOG = org.slf4j.LoggerFactory.getLogger("MiniHub Quests HUD/Night");
-    // drill-down rail: the section shown before the drilled one (its back row returns there) and "back row used, stay"
-    private String nightPrev;
-    private boolean nightDrillOff;
-    /** Id prefix of sub-sections in the drilled rail. */
-    private static final String SUB = "sub:";
-    // the section the window showed when Задания / Магазин sent the player to the journal: the drilled shop's back row
+    // Return target when the shop was opened from the Bingo window.
     private static String nightReturn;
     private static long nightReturnAt;
 
@@ -649,9 +645,11 @@ public final class ItogiScreen extends Screen implements ItogiView {
         }
     }
 
-    private void openSettings() {
+    private void openSettings() { openSettings(""); }
+
+    private void openSettings(String subsection) {
         String tab = nightMode() && nightId != null ? nightId : activeId;
-        BingoHub.settingsOrigin = new BingoHub.Origin(true, tab, false, 0); // back from Настройки returns to this tab
+        BingoHub.settingsOrigin = new BingoHub.Origin(true, tab, false, 0, subsection); // back from Настройки returns to this tab
         var connection = minecraft.getConnection();
         if (connection == null) return;
         var root = connection.getCommands().getRoot().getChild("minihubquests");
@@ -697,6 +695,7 @@ public final class ItogiScreen extends Screen implements ItogiView {
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (nightMode()) {
+            if (nightFolder.open()) return true;
             if (vertical == 0) return super.mouseScrolled(x, y, horizontal, vertical);
             var page = nightPage();
             if (page != null) {
@@ -743,14 +742,15 @@ public final class ItogiScreen extends Screen implements ItogiView {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (nightMode()) {
+            if (nightFolder.key(event)) return true;
+            if (nightPodium() && NightCelebration.dismiss()) return true;
+            var search = nightSearch();
+            if (search != null && search.key(event)) return true;
             if (nightKey(event)) return true;
             var page = nightPage();
             if (page != null) {
                 if (nightCall(() -> page.key(nightHost, event))) return true;
-                if (event.key() == InputConstants.KEY_ESCAPE && nightDrill() != null) {
-                    nightDrillBack(); // Esc leaves the drilled rail before it closes the window
-                    return true;
-                }
+                if (event.key() == InputConstants.KEY_ESCAPE && nightCall(() -> page.back(nightHost))) return true;
                 return super.keyPressed(event);
             }
             var legacy = nightLegacyPanel();
@@ -770,8 +770,10 @@ public final class ItogiScreen extends Screen implements ItogiView {
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (nightMode()) {
+            if (nightFolder.open()) return true;
             var page = nightPage();
             if (page != null) {
+                if (page.search() != null && page.search().chars(event)) return true;
                 if (nightCall(() -> page.chars(nightHost, event))) return true;
                 return super.charTyped(event);
             }
@@ -956,10 +958,6 @@ public final class ItogiScreen extends Screen implements ItogiView {
 
     /** Shows a section (page or old panel); closes an extra page. */
     private void nightSelect(NightEntry entry) {
-        if (!entry.id().equals(nightId)) {
-            nightPrev = nightOffRail ? null : nightId;
-            nightDrillOff = false;
-        }
         nightId = entry.id();
         nightExtra = null;
         nightOffRail = false;
@@ -977,8 +975,29 @@ public final class ItogiScreen extends Screen implements ItogiView {
         }
     }
 
+    private boolean openNightFolder(String id) {
+        var entries = nightEntries();
+        var rail = nightRailItems(entries);
+        if (NightSections.SETTINGS.equals(id)) return nightFolder.show(id, winH, rail, NightFolder.settings(), this::openSettings);
+        var entry = nightFind(entries, id);
+        return entry != null && entry.page() != null
+            && nightFolder.show(id, winH, rail, NightFolder.persona(entry.page(), nightHost), subsection -> {
+                nightSelect(entry);
+                entry.page().openSub(nightHost, subsection);
+            });
+    }
+
+    /** Opens the chosen personalization subsection from the journal's folder. */
+    static void openPersona(Minecraft mc, String subsection) {
+        var screen = openBingo(mc, "", NightSections.COLLECTION);
+        var entry = screen.nightCurrent(screen.nightEntries());
+        if (entry != null && entry.id().equals(NightSections.COLLECTION) && entry.page() != null)
+            entry.page().openSub(screen.nightHost, subsection);
+    }
+
     /** Rail item or key 1-9: section, or the action of an action entry. */
     private void nightActivate(String id) {
+        if (NightFolder.isFolder(id) && openNightFolder(id)) return;
         switch (id) {
             case NightSections.SETTINGS -> {
                 openSettings();
@@ -1007,7 +1026,6 @@ public final class ItogiScreen extends Screen implements ItogiView {
         }
         if (id.equals(nightId) && !nightOffRail) {
             nightExtra = null; // the same section again: back from an extra page, the page keeps its state
-            nightDrillOff = false; // and a section with sub-sections drills in again
             return;
         }
         nightSelect(entry);
@@ -1032,10 +1050,6 @@ public final class ItogiScreen extends Screen implements ItogiView {
         }
         var page = nightUsable(id);
         if (page != null) {
-            if (!id.equals(nightId)) {
-                nightPrev = nightOffRail ? null : nightId;
-                nightDrillOff = false;
-            }
             nightId = id;
             nightOffRail = true;
             nightExtra = null;
@@ -1110,51 +1124,8 @@ public final class ItogiScreen extends Screen implements ItogiView {
         else openTab("history");
     }
 
-    // ---- drill-down rail: a section with sub-sections replaces the rail with "‹ Section" and its sub-sections ----
-
-    /** Sub-sections of the shown page for the rail, null = the main rail (no sub-sections, extra page, back row used). */
-    private NightSections.Drill nightDrill() {
-        if (!nightMode() || nightExtra != null || nightDrillOff) return null;
-        var page = nightPage();
-        return page == null || nightExtra != null ? null : NightSections.drill(page, nightHost);
-    }
-
-    /** Back row / Esc of a drilled rail: the section shown before (main rail), else the main rail over the same page. */
-    private void nightDrillBack() {
-        var page = nightPage();
-        if (page != null && nightCall(() -> page.back(nightHost))) return; // the page steps back inside itself first
-        String prev = nightPrev;
-        nightPrev = null;
-        var entry = prev == null || prev.equals(nightId) ? null : nightFind(nightEntries(), prev);
-        if (entry != null && !entry.action()) {
-            nightSelect(entry);
-            nightPrev = null; // no back-and-forth between two sections
-            return;
-        }
-        nightDrillOff = true;
-    }
-
-    private List<NightShell.Item> nightRailItems(List<NightEntry> entries, NightEntry current, NightSections.Drill drill) {
-        var items = new ArrayList<NightShell.Item>();
-        if (drill == null) {
-            for (var e : entries) items.add(new NightShell.Item(e.id(), e.icon(), e.label(), e.bottom()));
-            return items;
-        }
-        items.add(NightShell.back(current == null ? "" : current.label()));
-        for (var s : drill.subs()) {
-            String icon = PullTabs.hasIcon(s.icon()) ? s.icon() : current == null ? "bingo" : current.icon();
-            items.add(new NightShell.Item(SUB + s.id(), icon, s.label(), false));
-        }
-        return items;
-    }
-
-    /** Rail click or key on the drilled rail; false = not a drill item. */
-    private boolean nightDrillHit(String id, NightSections.Drill drill) {
-        if (drill == null || id == null) return false;
-        if (id.equals(NightShell.BACK)) nightDrillBack();
-        else if (id.startsWith(SUB)) drill.open(id.substring(SUB.length()));
-        else return false;
-        return true;
+    private List<NightShell.Item> nightRailItems(List<NightEntry> entries) {
+        return entries.stream().map(e -> new NightShell.Item(e.id(), e.icon(), e.label(), e.bottom())).toList();
     }
 
     private void extractNight(GuiGraphicsExtractor g, int rawX, int rawY, float tick) {
@@ -1166,7 +1137,6 @@ public final class ItogiScreen extends Screen implements ItogiView {
             var statsPage = entry.page();
             nightCall(() -> { statsPage.openSub(nightHost, "coins"); return true; });
         }
-        var drill = nightDrill();
         pendingTooltip = null;
         pendingLines = null;
         int mouseX = (int) Math.floor((rawX - fx) / fScale);
@@ -1185,10 +1155,10 @@ public final class ItogiScreen extends Screen implements ItogiView {
             var page = entry.page();
             try {
                 page.extract(g, nightHost, mouseX, mouseY, tick);
-                if (drill != null) {
-                    // the sub-sections are in the rail now (the page skips its own chips): name the shown one
-                    String sub = drill.label(drill.current());
-                    if (!sub.isEmpty()) title += " · " + sub;
+                String sub = page.sub(nightHost);
+                for (var option : page.subs(nightHost)) if (option.id().equals(sub)) {
+                    title += " · " + option.label();
+                    break;
                 }
                 hint = page.hint(nightHost);
             } catch (RuntimeException e) {
@@ -1202,15 +1172,32 @@ public final class ItogiScreen extends Screen implements ItogiView {
             long started = match != null ? match.startedAt() : historyStartedAt;
             if (started > 0) title += " · " + StatsFormat.date(started);
         }
-        NightShell.header(g, font, winW, nightChip(), title, nightBackVisible(), winW - 34, mouseX, mouseY);
-        var items = nightRailItems(entries, entry, drill);
-        String lit = drill != null ? SUB + drill.current() : nightOffRail ? null : nightId;
-        NightShell.rail(g, font, winH, items, lit, mouseX, mouseY, true);
-        String close = drill != null || nightExtra != null ? "Esc: назад" : NightShell.closeHint(bingoMode);
-        String foot = hint != null && !hint.isEmpty() ? hint + " · " + close
-            : drill != null ? close + " · 1-9: подразделы" : close + " · 1-9: разделы";
+        var search = nightSearch();
+        int right = winW - 34;
+        String balance = nightBalance();
+        if (balance != null) {
+            int x = right - font.width(balance) - 16;
+            JournalScreen.coin(g, x, 13);
+            g.text(font, balance, x + 13, 14, NightShell.GOLD, false);
+            if (nightWallet().contains(mouseX, mouseY)) {
+                g.requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
+                nightHost.tooltip("История монет");
+            }
+            right -= 60;
+        }
+        NightShell.header(g, font, winW, nightChip(), title, nightBackVisible(),
+            search == null ? right : right - NightSearch.WIDTH - 6, mouseX, mouseY);
+        if (search != null) search.draw(g, font, right, mouseX, mouseY);
+        var items = nightRailItems(entries);
+        String lit = nightOffRail ? null : nightId;
+        NightShell.rail(g, font, winH, items, nightFolder.open() ? nightFolder.parent() : lit, mouseX, mouseY, true);
+        String close = nightExtra != null ? "Esc: назад" : NightShell.closeHint(bingoMode);
+        String foot = hint != null && !hint.isEmpty() ? hint + " · " + close : close + " · 1-9: разделы";
         NightShell.footer(g, font, winW, winH, foot, System.nanoTime() < exportUntil ? exportMessage : "");
+        nightFolder.draw(g, font, mouseX, mouseY);
         g.pose().popMatrix();
+        if (nightFolder.open()) return;
+        if (nightPodium() && NightCelebration.draw(g, minecraft, QuestHud.options().winFx())) return;
         if (pendingLines != null) {
             g.setComponentTooltipForNextFrame(font, pendingLines, (int) (fx + pendingLineX * fScale), (int) (fy + pendingLineY * fScale));
         } else if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
@@ -1236,7 +1223,33 @@ public final class ItogiScreen extends Screen implements ItogiView {
         }
     }
 
+    private String nightBalance() {
+        var lobby = EngineClient.lobby();
+        if (historyMode || lobby == null) return null;
+        String value = lobby.options().get("wallet");
+        return value != null && value.matches("[0-9]{1,6}") ? value : null;
+    }
+
+    private NightShell.Box nightWallet() { return new NightShell.Box(winW - 89, 8, 55, 19); }
+
+    private NightSearch nightSearch() {
+        var page = nightPage();
+        return page == null ? null : page.search();
+    }
+
+    private boolean nightPodium() {
+        return bingoMode && NightSections.RESULTS.equals(nightId) && QuestHud.options() != null;
+    }
+
     private boolean nightClick(double mx, double my, int button) {
+        if (nightFolder.click(mx, my, button)) return true;
+        if (nightPodium() && NightCelebration.dismiss()) return true;
+        var search = nightSearch();
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && nightBalance() != null && nightWallet().contains(mx, my)) {
+            openCoins(minecraft);
+            return true;
+        }
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && search != null && search.click(mx, my)) return true;
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             if (nightBackVisible() && NightShell.backBox(font, nightChip()).contains(mx, my)) {
                 nightBack();
@@ -1247,10 +1260,9 @@ public final class ItogiScreen extends Screen implements ItogiView {
                 return true;
             }
             var entries = nightEntries();
-            var drill = nightDrill();
-            String id = NightShell.hitRail(winH, nightRailItems(entries, nightCurrent(entries), drill), mx, my);
+            String id = NightShell.hitRail(winH, nightRailItems(entries), mx, my);
             if (id != null) {
-                if (!nightDrillHit(id, drill)) nightActivate(id);
+                nightActivate(id);
                 return true;
             }
         }
@@ -1270,16 +1282,8 @@ public final class ItogiScreen extends Screen implements ItogiView {
             onClose();
             return true;
         }
-        var drill = nightDrill();
-        if (drill != null && (key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9 || key == InputConstants.KEY_TAB)) {
-            // drilled rail: digits and Tab / Shift+Tab move between the sub-sections
-            var subs = drill.subs();
-            int at = 0;
-            for (int i = 0; i < subs.size(); i++) if (subs.get(i).id().equals(drill.current())) at = i;
-            int index = key == InputConstants.KEY_TAB ? Math.floorMod(at + (event.hasShiftDown() ? -1 : 1), subs.size())
-                : key - InputConstants.KEY_1;
-            if (index >= subs.size()) return false;
-            drill.open(subs.get(index).id());
+        if (bingoMode && key == InputConstants.KEY_R && !NightSections.CARD.equals(nightId) && !NightSections.GUIDE.equals(nightId)) {
+            nightHost.open(NightSections.GUIDE);
             return true;
         }
         var top = nightEntries().stream().filter(e -> !e.bottom()).toList();
@@ -1328,8 +1332,5 @@ public final class ItogiScreen extends Screen implements ItogiView {
 
         @Override public void tooltip(String text) { ItogiScreen.this.tooltip(text); }
         @Override public void tooltip(List<Component> lines, int x, int y) { componentTooltip(lines, x, y); }
-        @Override public boolean drilled() {
-            return nightMode() && nightExtra == null && !nightDrillOff;
-        }
     }
 }

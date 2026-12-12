@@ -97,6 +97,8 @@ final class JournalScreen extends Screen {
     private final JournalOptions options;
     private boolean shop;
     private boolean settingsOpen;
+    private final NightFolder nightFolder = new NightFolder();
+    private String pendingSettingsPage;
     private final UpdateUi update = new UpdateUi();
     private boolean markerSettingsOpen;
     private boolean cosmeticSettingsOpen;
@@ -137,8 +139,7 @@ final class JournalScreen extends Screen {
     private List<Component> pendingLines;
     private int pendingLineX, pendingLineY;
     private static final org.slf4j.Logger NIGHT_LOG = org.slf4j.LoggerFactory.getLogger("MiniHub Quests HUD/Night");
-    // night drill-down rail of the shop: off after its back row left it in place; back target = quests or the Bingo window
-    private boolean shopUndrilled;
+    // Return target when the shop was opened from another section.
     private boolean shopFromQuests;
     private final String bingoReturn = ItogiScreen.takeNightReturn();
 
@@ -150,7 +151,9 @@ final class JournalScreen extends Screen {
         super(Component.literal("MiniHub"));
         this.options = options;
         this.catalog = catalog;
-        settingsOpen = snapshot.settingsView();
+        var origin = BingoHub.settingsOrigin;
+        pendingSettingsPage = origin == null ? "" : origin.settingsPage();
+        settingsOpen = snapshot.settingsView() || !pendingSettingsPage.isEmpty();
         shop = snapshot.shop() || !snapshot.questsAvailable();
         update(snapshot);
     }
@@ -193,14 +196,22 @@ final class JournalScreen extends Screen {
         }
     }
 
+    private boolean openingBindings;
+
     @Override
     protected void init() {
+        openingBindings = false;
+        if (night()) minecraft.textInputManager().startTextInput(this);
         var frame = WindowFrame.shell(width, height); // one shared frame for journal and results (admin: same unless night)
         WindowFrame.log("journal", width, height, frame);
         scale = frame.scale();
         originX = frame.x();
         originY = frame.y();
-        if (cosmeticSettingsOpen) initCosmeticControls();
+        if (pendingSettingsPage != null && !pendingSettingsPage.isEmpty()) {
+            String page = pendingSettingsPage;
+            pendingSettingsPage = "";
+            selectSettingsPage(page);
+        } else if (cosmeticSettingsOpen) initCosmeticControls();
     }
 
     @Override
@@ -232,6 +243,8 @@ final class JournalScreen extends Screen {
 
     @Override
     public void removed() {
+        minecraft.textInputManager().stopTextInput(this);
+        if (openingBindings) return;
         BingoHub.settingsOrigin = null;
         closePage();
         if (ClientPlayNetworking.canSend(JournalAction.TYPE)) {
@@ -339,7 +352,9 @@ final class JournalScreen extends Screen {
         @Override
         public void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean active,
                 int mouseX, int mouseY) {
-            JournalScreen.this.button(g, new Rect(x, y, w, h), label, active, true, mouseX, mouseY);
+            if (night() && label.equals("Удалить")) {
+                NightShell.button(g, font, x, y, w, h, label, NightShell.Style.DANGER, true, new Rect(x, y, w, h).contains(mouseX, mouseY));
+            } else JournalScreen.this.button(g, new Rect(x, y, w, h), label, active, true, mouseX, mouseY);
         }
 
         @Override
@@ -483,60 +498,38 @@ final class JournalScreen extends Screen {
         return list;
     }
 
-    /** Id prefix of the shop categories in the drilled night rail. */
-    private static final String SUB = "sub:";
-
-    /**
-     * Night drill-down rail: while Настройки (or a shop with two or more categories) is open the rail shows a back row
-     * with the parent's name and only its sub-sections; null = the main rail.
-     */
-    private List<Entry> drillTabs() {
-        if (!night()) return null;
-        var list = new java.util.ArrayList<Entry>();
-        if (settingsOpen) {
-            list.add(new Entry(new PullTabs.Tab(NightShell.BACK, "back", "Настройки", false), false, this::exitSettings));
-            list.addAll(settingsEntries());
-            return list;
-        }
-        var drill = shopDrill();
-        if (drill == null) return null;
-        var page = journalPage();
-        String parent = page != null && page.title() != null && !page.title().isEmpty() ? page.title() : BingoTabs.nightLabel(NightSections.SHOP);
-        list.add(new Entry(new PullTabs.Tab(NightShell.BACK, "back", parent, false), false, this::shopBack));
-        String current = drill.current();
-        for (var s : drill.subs()) {
-            String id = s.id();
-            list.add(new Entry(new PullTabs.Tab(SUB + id, iconOr(s.icon(), BingoTabs.ICON_SHOP), s.label(), false),
-                id.equals(current), () -> drill.open(id)));
-        }
-        return list;
+    private boolean canReturnFromShop() {
+        return night() && !settingsOpen && shop
+            && (shopFromQuests && data.questsAvailable() || bingoReturn != null && unified() && minecraft != null);
     }
 
-    /** Categories of the night shop page for the drilled rail, null = no drill (one category, old page, settings). */
-    private NightSections.Drill shopDrill() {
-        if (!night() || settingsOpen || !shop || shopUndrilled || data == null) return null;
-        var page = journalPage();
-        return page == null ? null : NightSections.drill(page, nightHost);
-    }
-
-    /** Back row / Esc of the drilled shop: to the quests it came from, to the Bingo window section, else the main rail. */
     private void shopBack() {
-        if (shopFromQuests && data.questsAvailable()) {
-            openTab(false);
-            return;
-        }
-        if (bingoReturn != null && unified() && minecraft != null) {
-            ItogiScreen.openBingo(minecraft, "", bingoReturn);
-            return;
-        }
-        shopUndrilled = true;
+        if (shopFromQuests && data.questsAvailable()) openTab(false);
+        else ItogiScreen.openBingo(minecraft, "", bingoReturn);
     }
 
-    /** Back row / Esc of the drilled settings: to the page settings were opened from, else out of settings. */
     private void exitSettings() {
         if (update.modalOpen()) update.closeModal();
         if (canGoBack()) goBack();
         else backFromSettings();
+    }
+
+    private void selectSettingsPage(String id) {
+        openSettings();
+        for (var entry : settingsEntries()) if (entry.tab().id().equals(id)) {
+            if (!entry.active()) entry.action().run();
+            return;
+        }
+    }
+
+    private boolean openNightFolder(String id, List<Entry> entries) {
+        if (NightSections.SETTINGS.equals(id) || "settings".equals(id))
+            return nightFolder.show(id, H, railItems(entries), NightFolder.settings(), this::selectSettingsPage);
+        if (!NightSections.COLLECTION.equals(id)) return false;
+        var page = NightSections.page(id);
+        return safeAvailable(page, id)
+            && nightFolder.show(id, H, railItems(entries), NightFolder.persona(page, nightHost),
+                subsection -> ItogiScreen.openPersona(minecraft, subsection));
     }
 
     private List<Entry> settingsEntries() {
@@ -602,16 +595,20 @@ final class JournalScreen extends Screen {
     }
 
     private List<Entry> tabs() {
-        var drilled = drillTabs();
-        if (drilled != null) return drilled;
         if (unified()) return unifiedTabs();
         var list = new java.util.ArrayList<Entry>();
-        if (settingsOpen) return settingsEntries();
+        if (settingsOpen && !night()) return settingsEntries();
         if (data.questsAvailable()) {
-            list.add(new Entry(new PullTabs.Tab("tasks", "tasks", "Задания", false), !shop, () -> openTab(false)));
+            list.add(new Entry(new PullTabs.Tab("tasks", "tasks", "Задания", false), !shop && !settingsOpen, () -> {
+                if (settingsOpen) leaveSettings();
+                openTab(false);
+            }));
         }
         if (!data.offers().isEmpty()) {
-            list.add(new Entry(new PullTabs.Tab("shop", "shop", "Магазин", false), shop, () -> openTab(true)));
+            list.add(new Entry(new PullTabs.Tab("shop", "shop", "Магазин", false), shop && !settingsOpen, () -> {
+                if (settingsOpen) leaveSettings();
+                openTab(true);
+            }));
         }
         if (ItogiStore.available()) {
             list.add(new Entry(new PullTabs.Tab("history", "history", "История матчей", false), false,
@@ -621,7 +618,7 @@ final class JournalScreen extends Screen {
             list.add(new Entry(new PullTabs.Tab("admin", "admin", "Админ-панель", true), false,
                 () -> AdminPanel.open(minecraft)));
         }
-        list.add(new Entry(new PullTabs.Tab("settings", "settings", "Настройки", true), false,
+        list.add(new Entry(new PullTabs.Tab("settings", "settings", "Настройки", true), settingsOpen,
             this::openSettings));
         return list;
     }
@@ -644,45 +641,43 @@ final class JournalScreen extends Screen {
         return entries.stream().map(e -> new NightShell.Item(e.tab().id(), e.tab().icon(), e.tab().name(), e.tab().right())).toList();
     }
 
-    private static boolean drilled(List<Entry> entries) {
-        return !entries.isEmpty() && entries.getFirst().tab().id().equals(NightShell.BACK);
-    }
-
-    /** Top bar title of a drilled rail: "Настройки · Экран" (parent · shown sub-section). */
-    private static String drillTitle(List<Entry> entries) {
-        String parent = entries.getFirst().tab().name();
-        String sub = entries.stream().filter(Entry::active).map(e -> e.tab().name()).findFirst().orElse("");
-        return sub.isEmpty() ? parent : parent + " · " + sub;
-    }
-
     private int titleRight() {
         return settingsOpen && unified() && !night() ? navRect(settingsNav(), 0).x
             : !settingsOpen && data.questsAvailable() && !pageShown ? 366 : wallet().x;
     }
 
+    private NightSearch nightSearch() {
+        var page = journalPage();
+        return page == null ? null : page.search();
+    }
+
     private void drawNightChrome(GuiGraphicsExtractor g, double x, double y) {
         var entries = tabs();
-        boolean drilled = drilled(entries);
-        // a drilled rail has its own back row: no second back arrow in the top bar
-        NightShell.header(g, font, W, nightChip(), drilled ? drillTitle(entries) : nightTitle, canGoBack() && !drilled,
-            titleRight() - 8, (int) x, (int) y);
+        boolean back = canGoBack() || canReturnFromShop();
+        var search = nightSearch();
+        int right = titleRight() - 8;
+        String chromeTitle = settingsOpen
+            ? "Настройки · " + settingsEntries().stream().filter(Entry::active).map(e -> e.tab().name()).findFirst().orElse("Окно")
+            : nightTitle;
+        NightShell.header(g, font, W, nightChip(), chromeTitle, back,
+            search == null ? right : right - NightSearch.WIDTH - 6, (int) x, (int) y);
+        if (search != null) search.draw(g, font, right, x, y);
         String active = entries.stream().filter(Entry::active).map(e -> e.tab().id()).findFirst().orElse("");
-        // 1-9 jump in the unified journal; not in Настройки, whose keys go to the settings pages (no digit badges there)
-        NightShell.rail(g, font, H, railItems(entries), active, (int) x, (int) y, unified() && !settingsOpen);
+        NightShell.rail(g, font, H, railItems(entries), nightFolder.open() ? nightFolder.parent() : active, (int) x, (int) y, unified());
         if (!settingsOpen && pageShown) {
-            String close = drilled ? "Esc: назад" : NightShell.closeHint(false);
+            String close = back ? "Esc: назад" : NightShell.closeHint(false);
             NightShell.footer(g, font, W, H, pageHint != null && !pageHint.isEmpty() ? pageHint + " · " + close : close,
                 System.nanoTime() < noticeUntil ? notice : "");
             return;
         }
-        // night Esc leaves the drilled settings at once (exitSettings): it only closes when there is nowhere to go back to
         NightShell.footer(g, font, W, H, settingsOpen && (canGoBack() || !data.settingsView()) ? "Esc: назад"
             : NightShell.closeHint(false), ""); // the journal has no open-key close, only Esc
     }
 
     private boolean clickNightChrome(double x, double y) {
-        if (canGoBack() && !drilled(tabs()) && NightShell.backBox(font, nightChip()).contains(x, y)) {
-            goBack();
+        if ((canGoBack() || canReturnFromShop()) && NightShell.backBox(font, nightChip()).contains(x, y)) {
+            if (canGoBack()) exitSettings();
+            else shopBack();
             return true;
         }
         if (NightShell.closeBox(W).contains(x, y)) {
@@ -692,6 +687,7 @@ final class JournalScreen extends Screen {
         var entries = tabs();
         String id = NightShell.hitRail(H, railItems(entries), x, y);
         if (id == null) return false;
+        if (NightFolder.isFolder(id) && openNightFolder(id, entries)) return true;
         for (var entry : entries) {
             if (entry.tab().id().equals(id)) {
                 if (nightRunnable(entry)) entry.action().run();
@@ -708,15 +704,15 @@ final class JournalScreen extends Screen {
     private boolean nightRunnable(Entry entry) {
         if (!entry.active()) return true;
         String id = entry.tab().id();
-        if ((id.equals(NightSections.SHOP) || id.equals("shop")) && shopUndrilled) return true; // the lit Магазин drills in again
-        if (!entry.tab().id().equals(NightSections.COLLECTION)) return false;
-        var page = brokenPages.contains(NightSections.COLLECTION) ? null : NightSections.page(NightSections.COLLECTION);
-        return safeAvailable(page, NightSections.COLLECTION);
+        if (!id.equals(NightSections.COLLECTION)) return false;
+        var page = NightSections.page(id);
+        return safeAvailable(page, id);
     }
 
     private void drawTabs(GuiGraphicsExtractor g, double x, double y) {
         if (night()) {
             drawNightChrome(g, x, y);
+            nightFolder.draw(g, font, x, y);
             return;
         }
         PullTabs.drawTop(g, options.theme(), 0, 0, W, "close", (int) x, (int) y);
@@ -820,6 +816,10 @@ final class JournalScreen extends Screen {
         return new Rect(larger ? N_CTRL_X + N_CTRL_W - 20 : N_CTRL_X, ny, 20, 18);
     }
 
+    private static Rect accentBox(JournalOptions.Accent value) {
+        return new Rect(NightKit.CX + value.ordinal() * 85, 213, 80, NightShell.BTN_H);
+    }
+
     private void drawNightSettings(GuiGraphicsExtractor g, double x, double y) {
         title(g, "Настройки");
         NightKit.strip(g, font, List.of(new NightKit.Kpi("Изменения", "применяются сразу", 0)));
@@ -842,6 +842,23 @@ final class JournalScreen extends Screen {
             about = "Подсказка о квестах";
             aboutText = "Размер подсказки о квестах на экране во время матча. Самый маленький шаг её скрывает.";
         }
+        NightShell.heading(g, font, "Цвет акцента", NightKit.CX, 200, NightShell.MUTED);
+        for (var accent : JournalOptions.Accent.values()) {
+            var box = accentBox(accent);
+            boolean hover = box.contains(x, y);
+            NightShell.button(g, font, box.x, box.y, box.w, box.h, "", NightShell.Style.PLAIN, true, hover);
+            g.fill(box.x + 7, box.y + 5, box.x + 15, box.y + 13, accent.color);
+            g.text(font, accent.label, box.x + 20, box.y + 5, NightShell.INK, false);
+            if (options.accent() == accent) NightKit.ring(g, box.x, box.y, box.w, box.h, 2, accent.color);
+            if (hover) {
+                about = accent.label;
+                aboutText = "Цвет выделения, кнопок и активного раздела в теме «Ночь».";
+            }
+        }
+        var keys = QuestHud.menuKeys();
+        NightKit.cut(g, font, "Клавиша меню · " + keys, NightKit.CX, 246, 190, NightShell.INK);
+        NightShell.button(g, font, 213, 241, 130, 18, "Изменить", NightShell.Style.PLAIN, true,
+            new Rect(213, 241, 130, 18).contains(x, y));
         MenuTheme hoverTheme = drawThemes(g, x, y);
         if (hoverTheme != null) {
             about = "Тема · " + hoverTheme.label;
@@ -2051,7 +2068,6 @@ final class JournalScreen extends Screen {
 
     private void openTab(boolean selectedShop) {
         if (selectedShop ? data.offers().isEmpty() : !data.questsAvailable()) return;
-        if (selectedShop) shopUndrilled = false; // entering (or re-entering) the shop drills the night rail into its categories
         shopFromQuests = selectedShop && (!shop || shopFromQuests);
         if (shop != selectedShop) {
             shop = selectedShop;
@@ -2092,6 +2108,7 @@ final class JournalScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
+        if (night() && nightFolder.click(localX(click.x()), localY(click.y()), click.button())) return true;
         if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             var page = journalPage();
             if (page != null) return journalCall(() -> page.click(nightHost, localX(click.x()), localY(click.y()), click.button()));
@@ -2102,6 +2119,8 @@ final class JournalScreen extends Screen {
         }
         double x = localX(click.x());
         double y = localY(click.y());
+        var search = nightSearch();
+        if (search != null && search.click(x, y)) return true;
         if (wallet().contains(x, y)) {
             ItogiScreen.openCoins(minecraft); // the coin box opens Статистика → Монеты
             return true;
@@ -2124,6 +2143,17 @@ final class JournalScreen extends Screen {
                 return true;
             }
             if (cosmeticSettingsOpen) return clickCosmeticSettings(click, doubleClick, x, y);
+            if (night()) {
+                for (var accent : JournalOptions.Accent.values()) if (accentBox(accent).contains(x, y)) {
+                    options.setAccent(accent);
+                    return true;
+                }
+                if (new Rect(213, 241, 130, 18).contains(x, y)) {
+                    openingBindings = true;
+                    minecraft.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options));
+                    return true;
+                }
+            }
             if (stepRect(ROW_HINT, false).contains(x, y)) options.adjustHintSize(-1);
             else if (stepRect(ROW_HINT, true).contains(x, y)) options.adjustHintSize(1);
             else if (stepRect(ROW_TABS, false).contains(x, y) || stepRect(ROW_TABS, true).contains(x, y)) options.setInvertedTabs(!options.invertedTabs());
@@ -2262,6 +2292,7 @@ final class JournalScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (nightFolder.open()) return true;
         if (cosmeticSettingsOpen && COSMETIC_LIST.contains(localX(x), localY(y)) && vertical != 0) {
             turnCosmeticPage(vertical > 0 ? -1 : 1);
             return true;
@@ -2288,13 +2319,14 @@ final class JournalScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (night() && nightFolder.key(event)) return true;
         if (settingsOpen) {
             if (event.key() == InputConstants.KEY_ESCAPE && update.modalOpen()) {
                 update.closeModal();
                 return true;
             }
             if (event.key() == InputConstants.KEY_ESCAPE && night()) {
-                exitSettings(); // drilled rail: one level up = back to where settings were opened from
+                exitSettings();
                 return true;
             }
             if (event.key() == InputConstants.KEY_ESCAPE) {
@@ -2307,14 +2339,27 @@ final class JournalScreen extends Screen {
             }
             var hook = openPage();
             if (hook != null && hook.page().key(event)) return true;
+            if (night() && unified() && nightDigit(event)) return true;
             return super.keyPressed(event);
         }
-        if (night() && unified() && nightDigit(event)) return true;
+        var search = nightSearch();
+        if (search != null && search.key(event)) return true;
+        if (night() && unified()) {
+            if (QuestHud.matchesOpenKey(event)) {
+                onClose();
+                return true;
+            }
+            if (event.key() == InputConstants.KEY_R) {
+                nightHost.open(NightSections.GUIDE);
+                return true;
+            }
+            if (nightDigit(event)) return true;
+        }
         var page = journalPage();
         if (page != null) {
             if (journalCall(() -> page.key(nightHost, event))) return true;
-            if (event.key() == InputConstants.KEY_ESCAPE && shopDrill() != null) {
-                shopBack(); // Esc leaves the drilled shop before it closes the window
+            if (event.key() == InputConstants.KEY_ESCAPE && canReturnFromShop()) {
+                shopBack();
                 return true;
             }
             if (event.key() == InputConstants.KEY_TAB) {
@@ -2366,7 +2411,9 @@ final class JournalScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (nightFolder.open()) return true;
         var page = journalPage();
+        if (page != null && page.search() != null && page.search().chars(event)) return true;
         if (page != null && journalCall(() -> page.chars(nightHost, event))) return true;
         return super.charTyped(event);
     }
@@ -2462,11 +2509,12 @@ final class JournalScreen extends Screen {
     private boolean nightDigit(KeyEvent event) {
         int key = event.key();
         if (key < InputConstants.KEY_1 || key > InputConstants.KEY_9) return false;
-        // drilled rail: the digits pick its sub-sections, never the back row
-        var top = tabs().stream().filter(e -> !e.tab().right() && !e.tab().id().equals(NightShell.BACK)).toList();
+        var top = tabs().stream().filter(e -> !e.tab().right()).toList();
         int index = key - InputConstants.KEY_1;
         if (index >= top.size()) return false;
-        if (nightRunnable(top.get(index))) top.get(index).action().run();
+        var entry = top.get(index);
+        if (NightFolder.isFolder(entry.tab().id()) && openNightFolder(entry.tab().id(), tabs())) return true;
+        if (nightRunnable(entry)) entry.action().run();
         return true;
     }
 
@@ -2490,8 +2538,7 @@ final class JournalScreen extends Screen {
                 nightTab(list, id, stage, true);
                 continue;
             }
-            // the settings sections are a drill-down of their own (drillTabs), never listed in this rail
-            list.add(new Entry(new PullTabs.Tab(NightSections.SETTINGS, "settings", "Настройки", true), false, this::openSettings));
+            list.add(new Entry(new PullTabs.Tab(NightSections.SETTINGS, "settings", "Настройки", true), settingsOpen, this::openSettings));
         }
         return list;
     }
@@ -2604,11 +2651,6 @@ final class JournalScreen extends Screen {
             pendingLines = lines;
             pendingLineX = x;
             pendingLineY = y;
-        }
-
-        /** Only the shop drills down in the journal; its back row turns this off until Магазин is opened again. */
-        @Override public boolean drilled() {
-            return night() && !settingsOpen && shop && !shopUndrilled;
         }
 
         // ---- JournalHost ----

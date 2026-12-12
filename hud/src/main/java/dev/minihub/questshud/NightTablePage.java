@@ -15,13 +15,14 @@ final class NightTablePage implements NightSections.Page {
 
     private final NightKit.Hits hits = new NightKit.Hits();
     private final NightKit.Scroll scroll = new NightKit.Scroll();
-    private int contentH;
+    private int contentH, cell;
+    private boolean preview = true;
 
     @Override public String title() { return "Стол"; }
     @Override public String icon() { return "bingo"; }
     @Override public boolean available(NightSections.Host host) { return EngineClient.active(); }
-    @Override public String hint(NightSections.Host host) { return "Правила этой игры видят все"; }
-    @Override public void reset(NightSections.Host host) { scroll.offset = 0; }
+    @Override public String hint(NightSections.Host host) { return preview ? "Карточка, с которой начнётся матч · Клик по клетке покажет её цель" : "Выбери команду и отметь готовность"; }
+    @Override public void reset(NightSections.Host host) { scroll.offset = 0; preview = true; cell = 0; }
 
     private static UUID me(NightSections.Host host) {
         var player = host.minecraft().player;
@@ -70,13 +71,57 @@ final class NightTablePage implements NightSections.Page {
             for (UUID id : seated) if (lobby.ready().contains(id)) ready++;
             readyText = ready + " из " + total;
         }
-        NightKit.strip(g, f, List.of(
+        boolean draft = s.phase() == EngineWire.PHASE_LOBBY && s.cells().size() == 25;
+        if (draft) {
+            NightKit.stripLine(g);
+            NightAfterPages.button(g, f, hits, NightKit.CX, 46, 109, 20, "Карточка", preview ? NightShell.Style.PRIMARY : NightShell.Style.PLAIN,
+                true, mouseX, mouseY, () -> preview = true);
+            NightAfterPages.button(g, f, hits, NightKit.CX + 114, 46, 104, 20, "Команды", preview ? NightShell.Style.PLAIN : NightShell.Style.PRIMARY,
+                true, mouseX, mouseY, () -> preview = false);
+            NightKit.cut(g, f, "Игроков за столом · " + total + "        Готовы · " + readyText, 248, 52, 306, NightShell.MUTED);
+        } else NightKit.strip(g, f, List.of(
             new NightKit.Kpi("За столом", total + " " + NightKit.plural(total, "игрок", "игрока", "игроков"), 0),
             new NightKit.Kpi("Готовы", readyText, 0),
             new NightKit.Kpi("Ведущий", hostName(host, s, lobby).isEmpty() ? "нет в сети" : hostName(host, s, lobby), 0)));
         NightKit.split(g);
-        drawContent(g, host, s, mouseX, mouseY);
+        if (draft && preview) drawDraft(g, host, s, mouseX, mouseY);
+        else drawContent(g, host, s, mouseX, mouseY);
         drawDetail(g, host, s, lobby, mouseX, mouseY);
+    }
+
+    private void drawDraft(GuiGraphicsExtractor g, NightSections.Host host, EngineWire.State state, int mx, int my) {
+        var f = host.font();
+        int x0 = NightKit.CX, y0 = NightKit.BODY_Y + 7, pitch = 40;
+        for (int i = 0; i < state.cells().size(); i++) {
+            var def = state.cells().get(i);
+            var tile = EngineSnapshot.tile(def, "");
+            int x = x0 + i % 5 * pitch, y = y0 + i / 5 * pitch;
+            boolean hover = over(mx, my, x, y, pitch - 2, pitch - 2);
+            NightKit.tile(g, x, y, pitch - 2, pitch - 2, cell == i, hover, false);
+            if (tile.hidden()) g.text(f, "?", x + 17, y + 15, NightShell.MUTED, false);
+            else BingoDraw.icon(g, tile, x + 7, y + 7, 24);
+            if (def.kind() != EngineWire.KIND_TASK && def.count() > 1) g.text(f, "" + def.count(), x + 24, y + 26, NightShell.INK, true);
+            int next = i;
+            hits.add(x, y, pitch - 2, pitch - 2, () -> cell = next);
+            if (hover) host.tooltip(BingoDraw.plain(tile.name()));
+        }
+        int x = x0 + 5 * pitch + 8, w = NightKit.CR - x;
+        var def = state.cells().get(Math.clamp(cell, 0, state.cells().size() - 1));
+        var selected = EngineSnapshot.tile(def, "");
+        NightShell.heading(g, f, "Клетка " + (cell + 1), x, y0 + 5, NightShell.MUTED);
+        int y = NightKit.wrap(g, f, BingoDraw.plain(selected.name()), x, y0 + 20, w, NightShell.INK, 4) + 10;
+        if (!def.lore().isBlank()) y = NightKit.wrap(g, f, def.lore(), x, y, w, NightShell.MUTED, 7) + 8;
+        var mc = host.minecraft();
+        var connection = mc.getConnection();
+        String root = NightHostPage.root(mc);
+        var command = root == null || connection == null ? null : connection.getCommands().getRoot().getChild(root);
+        if (state.canStart() && command != null && command.getChild("reroll") != null) {
+            NightAfterPages.button(g, f, hits, x, 259, w, 20, "Другая карточка", NightShell.Style.PRIMARY, true, mx, my, () -> {
+                connection.sendCommand(root + " reroll");
+                host.toast("Запрос · другая карточка");
+            });
+            NightKit.wrap(g, f, "При смене сбрасывается готовность игроков.", x, 287, w, NightShell.MUTED, 3);
+        }
     }
 
     private void drawContent(GuiGraphicsExtractor g, NightSections.Host host, EngineWire.State s, int mouseX, int mouseY) {
@@ -243,6 +288,7 @@ final class NightTablePage implements NightSections.Page {
 
     @Override
     public boolean scroll(NightSections.Host host, double mx, double my, double amount) {
+        if (preview && EngineClient.phase(EngineWire.PHASE_LOBBY) && EngineClient.state().cells().size() == 25) return false;
         if (mx >= NightKit.SPLIT || my < NightKit.BODY_Y || my >= NightKit.BOTTOM) return false;
         return scroll.wheel(amount, 24, contentH, NightKit.BOTTOM - NightKit.BODY_Y);
     }

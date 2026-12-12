@@ -61,6 +61,8 @@ final class AdminPanel extends Screen {
     private AdminDraft saved;
     private AdminDraft draft;
     private final ArrayDeque<String> undo = new ArrayDeque<>();
+    private record RequestedTab(Object connection, AdminWire.Kind kind, boolean effects, long expires) {}
+    private static RequestedTab requestedTab;
     private AdminWire.Kind kind = AdminWire.Kind.GENERAL;
     private float scale;
     private float left;
@@ -129,7 +131,15 @@ final class AdminPanel extends Screen {
             if (rules != null) panel.rules = rules;
             panel.accept(state);
         } else if (state.message().isEmpty() && available(client) && System.nanoTime() > reopenBlockedUntil) {
-            client.gui.setScreen(new AdminPanel(state, rules, options));
+            var panel = new AdminPanel(state, rules, options);
+            var request = requestedTab;
+            requestedTab = null;
+            if (options.theme().night() && request != null
+                    && request.connection() == client.getConnection() && System.nanoTime() < request.expires()) {
+                panel.kind = request.kind();
+                if (request.effects()) panel.effects.show();
+            }
+            client.gui.setScreen(panel);
         }
     }
 
@@ -141,7 +151,21 @@ final class AdminPanel extends Screen {
     }
 
     static void open(Minecraft client) {
-        if (available(client)) client.getConnection().sendCommand("minihubquests admin");
+        open(client, AdminWire.Kind.GENERAL);
+    }
+
+    static void open(Minecraft client, AdminWire.Kind kind) {
+        request(client, kind, false);
+    }
+
+    static void openEffects(Minecraft client) {
+        request(client, AdminWire.Kind.GENERAL, true);
+    }
+
+    private static void request(Minecraft client, AdminWire.Kind kind, boolean effects) {
+        if (!available(client)) return;
+        requestedTab = new RequestedTab(client.getConnection(), kind, effects, System.nanoTime() + 5_000_000_000L);
+        client.getConnection().sendCommand("minihubquests admin");
     }
 
     @Override

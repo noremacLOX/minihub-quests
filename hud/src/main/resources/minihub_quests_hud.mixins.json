@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.minihub.questshud.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["PersonaNameTag"],
+  "client": ["PersonaNameTag", "PlacementSceneCapture", "PreviewHudAccess", "MiniHubKeyCategory", "MiniHubKeyListOrder"],
   "injectors": {"defaultRequire": 1}
 }

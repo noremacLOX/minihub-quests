@@ -33,7 +33,7 @@ final class EngineCardHud {
 
     /** The card is on screen now: engine live or counting down, switched on. */
     static boolean shown(JournalOptions options) {
-        return options.cardHud().enabled() && (EngineClient.phase(EngineWire.PHASE_LIVE) || EngineClient.phase(EngineWire.PHASE_COUNTDOWN));
+        return (options.cardHud().enabled() || QuestHud.peeking()) && (EngineClient.phase(EngineWire.PHASE_LIVE) || EngineClient.phase(EngineWire.PHASE_COUNTDOWN));
     }
 
     /** {left, top, on-screen width, on-screen height, scale} of the card (same maths as the other HUD panels). */
@@ -49,15 +49,35 @@ final class EngineCardHud {
     }
 
     private static void draw(GuiGraphicsExtractor g, Minecraft client, JournalOptions options) {
-        if (!shown(options) || client.level == null || client.player == null || client.gui.screen() != null) return;
+        if (!shown(options) || client.level == null || client.player == null) return;
         var snap = EngineClient.snapshot();
         var state = EngineClient.state();
         if (snap == null || state == null) return;
         if (!inMatchWorld(client) || state.myTeam().isEmpty()) return;
         Team team = snap.team(state.myTeam());
         if (team == null || team.tiles().size() < team.size() * team.size()) return;
-        var font = client.font;
         float[] o = rect(client, options);
+        if (QuestHud.peeking() && client.gui.screen() == null) {
+            int sw = client.getWindow().getGuiScaledWidth(), sh = client.getWindow().getGuiScaledHeight();
+            float scale = Math.min(2.4f, Math.min(sw * .85f / W, sh * .78f / H));
+            g.fill(0, 0, sw, sh, 0x66000000);
+            o = new float[] {(sw - W * scale) / 2, (sh - H * scale) / 2, W * scale, H * scale, scale};
+        }
+        drawCard(g, client, snap, state, team, o);
+    }
+
+    static boolean preview(GuiGraphicsExtractor g, Minecraft client, float[] box) {
+        var snap = EngineClient.snapshot();
+        var state = EngineClient.state();
+        if (snap == null || state == null) return false;
+        Team team = snap.team(state.myTeam());
+        if (team == null || team.tiles().size() < team.size() * team.size()) return false;
+        drawCard(g, client, snap, state, team, new float[] {box[0], box[1], box[2], box[3], box[2] / W});
+        return true;
+    }
+
+    private static void drawCard(GuiGraphicsExtractor g, Minecraft client, BingoData.Snapshot snap, EngineWire.State state, Team team, float[] o) {
+        var font = client.font;
         g.pose().pushMatrix();
         g.pose().translate(o[0], o[1]).scale(o[4]);
         g.fill(0, 0, W, H, BG);

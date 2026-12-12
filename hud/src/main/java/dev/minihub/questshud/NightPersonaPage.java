@@ -9,11 +9,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
- * Персонализация (prototype V.collection): titles, nick colour and the way to the effects shop. The three tabs are
- * sub-sections in the drilled rail; chips under the strip only when the rail shows the main sections.
+ * Персонализация: titles, nickname colours and effects in the folder and in-page tabs.
  */
 final class NightPersonaPage implements NightSections.Page {
-    private enum Tab { TITLE, COLOR, EFFECT }
+    private enum Tab { TITLE, EFFECT, COLOR, WIN, SOUND }
 
     private static final int TILE_W = 108, TILE_H = 30, GAP = 6, CHIPS_Y = 84, LIST_Y = 102;
 
@@ -24,7 +23,6 @@ final class NightPersonaPage implements NightSections.Page {
     private String colorSel;
     private int contentH;
     /** Top of the list column: LIST_Y under the tab chips, CHIPS_Y while the rail lists the tabs. */
-    private int listY = LIST_Y;
 
     @Override public String title() { return "Персонализация"; }
     @Override public String icon() { return "effects"; }
@@ -44,6 +42,8 @@ final class NightPersonaPage implements NightSections.Page {
             case TITLE -> "Титул";
             case COLOR -> "Цвет ника";
             case EFFECT -> "Эффект";
+            case WIN -> "Победа";
+            case SOUND -> "Звук клетки";
         };
     }
 
@@ -52,6 +52,8 @@ final class NightPersonaPage implements NightSections.Page {
             case TITLE -> "medal";
             case COLOR -> "theme";
             case EFFECT -> "effects";
+            case WIN -> "medal";
+            case SOUND -> "bell";
         };
     }
 
@@ -72,6 +74,7 @@ final class NightPersonaPage implements NightSections.Page {
     private void open(Tab t) {
         if (tab == t) return;
         tab = t;
+        preview = -1;
         scroll.offset = 0;
     }
 
@@ -117,11 +120,8 @@ final class NightPersonaPage implements NightSections.Page {
         }
         NightKit.strip(g, f, kpis);
         NightKit.split(g);
-        // tabs as chips, unless the rail lists them: then the list takes the chips' row
-        boolean drilled = host.drilled();
-        listY = drilled ? CHIPS_Y : LIST_Y;
         int cx = NightKit.CX;
-        if (!drilled) for (var t : Tab.values()) {
+        for (var t : Tab.values()) {
             String label = label(t);
             int w = NightKit.chipWidth(f, label);
             boolean hover = mouseX >= cx && mouseX < cx + w && mouseY >= CHIPS_Y && mouseY < CHIPS_Y + 13;
@@ -133,6 +133,7 @@ final class NightPersonaPage implements NightSections.Page {
             case TITLE -> titles(g, host, s, mouseX, mouseY);
             case COLOR -> colors(g, host, s, mouseX, mouseY);
             case EFFECT -> effects(g, host, mouseX, mouseY);
+            case WIN, SOUND -> celebration(g, host, mouseX, mouseY);
         }
     }
 
@@ -156,7 +157,7 @@ final class NightPersonaPage implements NightSections.Page {
         }
         // the note about the match minimum takes the last 13 px: the list (drawing, scroll, hits) ends above it
         boolean note = s.myMatches() < s.minMatches();
-        int top = listY, bottom = NightKit.BOTTOM - (note ? 13 : 0);
+        int top = LIST_Y, bottom = NightKit.BOTTOM - (note ? 13 : 0);
         scroll.clamp(contentH, bottom - top);
         g.enableScissor(0, top, NightKit.SPLIT, bottom);
         int y = top + 2 - scroll.offset;
@@ -246,7 +247,7 @@ final class NightPersonaPage implements NightSections.Page {
         list.add(new PersonaWire.ColorRow("", "Обычный", NightShell.INK & 0xFFFFFF, true, ""));
         list.addAll(s.colors());
         if (colorSel == null || list.stream().noneMatch(c -> c.id().equals(colorSel))) colorSel = s.color();
-        int top = listY, bottom = NightKit.BOTTOM;
+        int top = LIST_Y, bottom = NightKit.BOTTOM;
         scroll.clamp(contentH, bottom - top);
         g.enableScissor(0, top, NightKit.SPLIT, bottom);
         int y = top + 2 - scroll.offset;
@@ -290,7 +291,7 @@ final class NightPersonaPage implements NightSections.Page {
         var f = host.font();
         int x = NightKit.CX, w = NightKit.CR - NightKit.CX;
         int y = NightKit.wrap(g, f, "Эффект вокруг игрока: пламя, ноты, снежинки и другие. Его видят все игроки, на игру он не влияет.",
-            x, listY + 4, w, NightShell.INK, 4) + 4;
+            x, LIST_Y + 4, w, NightShell.INK, 4) + 4;
         y = NightKit.wrap(g, f, "Эффекты покупаются за монеты в магазине лобби. Там же их можно примерить, надеть и нарисовать свой.",
             x, y, w, NightShell.MUTED, 4) + 8;
         boolean open = QuestHud.hasEntry(host.minecraft(), "shop");
@@ -300,6 +301,55 @@ final class NightPersonaPage implements NightSections.Page {
         else NightKit.wrap(g, f, "Магазин сейчас закрыт.", x, y + 24, w, NightShell.MUTED, 2);
         var s = PersonaClient.state();
         if (s != null) seen(g, host, s, NightKit.DX, 86, NightKit.DR - NightKit.DX);
+    }
+
+    private record Choice(String name, String description) {}
+    private static final Choice[] WINS = {
+        new Choice("Прыжки", "Места команд появляются на пьедестале с отскоком."),
+        new Choice("Фейерверк", "Над пьедесталом вспыхивает салют в цвет победителей."),
+        new Choice("Дождь из монет", "Сверху сыплются золотые монеты."),
+        new Choice("Молния", "Над победителями вспыхивает молния без урона.")
+    };
+    private static final Choice[] SOUNDS = {
+        new Choice("Обычный", "Звук получения опыта."),
+        new Choice("Колокольчик", "Короткий звон."),
+        new Choice("Фанфары", "Три восходящие ноты."),
+        new Choice("Кошка", "Мяу!")
+    };
+    private int preview = -1;
+
+    private void celebration(GuiGraphicsExtractor g, NightSections.Host host, int mx, int my) {
+        boolean sound = tab == Tab.SOUND;
+        var choices = sound ? SOUNDS : WINS;
+        var options = QuestHud.options();
+        int equipped = sound ? options.cellSound() : options.winFx();
+        if (preview < 0) preview = equipped;
+        Font f = host.font();
+        for (int i = 0; i < choices.length; i++) {
+            int x = NightKit.CX + i % 2 * 170, y = LIST_Y + i / 2 * 41;
+            boolean hover = over(mx, my, x, y, 165, 36);
+            NightKit.tile(g, x, y, 165, 36, i == preview, hover, false);
+            iconBox(g, x + 7, y + 8, tabIcon(tab), 0);
+            NightKit.title(g, f, choices[i].name(), x + 34, y + 7, 126, NightShell.INK);
+            NightKit.small(g, f, i == equipped ? "выбрано" : "открыто", x + 34, y + 21, 126,
+                i == equipped ? NightShell.MINT : NightShell.MUTED);
+            int index = i;
+            hits.add(x, y, 165, 36, () -> preview = index);
+        }
+        int x = NightKit.DX, w = NightKit.DR - x;
+        NightKit.title(g, f, choices[preview].name(), x, 86, w, NightShell.INK);
+        int y = NightKit.wrap(g, f, choices[preview].description(), x, 104, w, NightShell.MUTED, 4) + 10;
+        y = NightKit.wrap(g, f, sound ? "Когда твоя команда закрывает клетку. Слышишь только ты."
+            : "В конце матча на твоём экране.", x, y, w, NightShell.MUTED, 4) + 10;
+        NightAfterPages.button(g, f, hits, x, y, w, NightShell.BTN_H, equipped == preview ? "Уже выбрано" : "Выбрать",
+            NightShell.Style.PRIMARY, equipped != preview, mx, my, () -> {
+                if (sound) options.setCellSound(preview);
+                else options.setWinFx(preview);
+                host.toast("Выбрано · " + choices[preview].name());
+            });
+        if (sound) NightAfterPages.button(g, f, hits, x, y + 23, w, NightShell.BTN_H, "Послушать",
+            NightShell.Style.PLAIN, true, mx, my, () -> NightCelebration.play(preview));
+        else NightCelebration.preview(g, f, x + w / 2, y + 93, preview);
     }
 
     // ---- shared bits ----
@@ -398,7 +448,7 @@ final class NightPersonaPage implements NightSections.Page {
 
     @Override
     public boolean scroll(NightSections.Host host, double mx, double my, double amount) {
-        if (mx >= NightKit.SPLIT || my < listY || my >= NightKit.BOTTOM || tab == Tab.EFFECT) return false;
-        return scroll.wheel(amount, TILE_H + GAP, contentH, NightKit.BOTTOM - listY);
+        if (mx >= NightKit.SPLIT || my < LIST_Y || my >= NightKit.BOTTOM || tab == Tab.EFFECT) return false;
+        return scroll.wheel(amount, TILE_H + GAP, contentH, NightKit.BOTTOM - LIST_Y);
     }
 }

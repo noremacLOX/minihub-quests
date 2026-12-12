@@ -87,7 +87,7 @@ final class MatchPanelsHud {
         if (client.level != null && client.player != null) firstLayout(client, options);
         var panel = panel(options, kind);
         if (!panel.enabled() || !BingoBridge.present()) return;
-        if (client.level == null || client.player == null || client.gui.screen() != null) return;
+        if (client.level == null || client.player == null) return;
         Snapshot s = BingoBridge.snapshot();
         if (s == null || s.phase() != Phase.LIVE) return;
         if (BingoBridge.engine() && !EngineCardHud.inMatchWorld(client)) return; // own engine: nothing in the hub
@@ -139,17 +139,17 @@ final class MatchPanelsHud {
         return rows.isEmpty() ? SAMPLE : rows;
     }
 
-    private static Box editorBox(Font font, Kind kind) {
+    private static Box editorBox(Minecraft client, Kind kind) {
         return switch (kind) {
-            case SCORE -> scoreBox(font, editorRows(font));
+            case SCORE -> scoreBox(client.font, editorRows(client.font));
             case TIME -> new Box(TIME_W, TIME_H);
-            case INFO -> infoBox(font, SAMPLE_COORDS, SAMPLE_CLOCK);
+            case INFO -> infoBox(client.font, coordinates(client), clockText(client));
         };
     }
 
     /** {left, top, width, height} of a panel on screen as the editor shows it (same maths as the real HUD). */
     static float[] rect(Minecraft client, JournalOptions options, Kind kind) {
-        return origin(client, editorBox(client.font, kind), panel(options, kind));
+        return origin(client, editorBox(client, kind), panel(options, kind));
     }
 
     static float[] previewSize(Minecraft client, JournalOptions options, Kind kind) {
@@ -161,9 +161,25 @@ final class MatchPanelsHud {
         var panel = panel(options, kind);
         switch (kind) {
             case SCORE -> drawScore(g, client, panel, editorRows(client.font));
-            case TIME -> drawTime(g, client, panel, true, SAMPLE_REMAINING, SAMPLE_INGAME);
-            case INFO -> drawInfo(g, client, panel, SAMPLE_COORDS, SAMPLE_CLOCK);
+            case TIME -> {
+                Snapshot s = BingoBridge.present() ? BingoBridge.snapshot() : null;
+                if (s == null || s.phase() != Phase.LIVE) drawTime(g, client, panel, true, SAMPLE_REMAINING, SAMPLE_INGAME);
+                else {
+                    boolean limit = s.remainingSec() != BingoBridge.NONE && s.remainingSec() > 0;
+                    drawTime(g, client, panel, limit, limit ? s.remainingSec() : s.ingameSec(), Math.max(0, s.ingameSec()));
+                }
+            }
+            case INFO -> drawInfo(g, client, panel, coordinates(client), clockText(client));
         }
+    }
+
+    private static String coordinates(Minecraft client) {
+        var p = client.player;
+        return p == null ? SAMPLE_COORDS : p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ();
+    }
+
+    private static String clockText(Minecraft client) {
+        return client.level == null ? SAMPLE_CLOCK : clock(Math.floorMod(client.level.getOverworldClockTime(), 24000L));
     }
 
     // ---- placement ----

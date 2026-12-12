@@ -63,6 +63,7 @@ final class MomentsHud {
         SHOWN.clear();
         PENDING.clear();
         stampAge = -1;
+        NightCelebration.clear();
     }
 
     // ---- State diff ----
@@ -74,21 +75,27 @@ final class MomentsHud {
         if (next.phase() != EngineWire.PHASE_LIVE && next.phase() != EngineWire.PHASE_OVER) return;
         if (prev.cells().isEmpty() || prev.cells().size() != next.cells().size()) return;
         String mine = next.myTeam();
+        boolean captured = false;
         for (int i = 0; i < next.cells().size(); i++) {
             var before = prev.cells().get(i);
             var after = next.cells().get(i);
-            if (!before.id().equals(after.id())) return; // a different card: nothing to compare
+            if (!before.id().equals(after.id()) && !before.id().startsWith("night_hidden_")) return; // a different card: nothing to compare
             for (String key : after.captured()) {
                 if (before.captured().contains(key)) continue;
                 var team = team(next, key);
                 if (team == null) continue;
                 if (key.equals(mine)) {
+                    captured = true;
                     if (options.momentCapture()) push(new Popup(icon(after), "", "Клетка закрыта", cellName(after), color(team), false));
                 } else if (options.momentRival()) {
                     push(new Popup(icon(after), team.name(), " закрыли клетку", cellName(after) + " · у них уже " + owned(next, key),
                         color(team), false));
                 }
             }
+        }
+        if (options.theme().night()) {
+            if (captured) NightCelebration.play(options.cellSound());
+            if (next.phase() == EngineWire.PHASE_OVER) NightCelebration.finish(next);
         }
         // a line completed: the stamp (own team first, else the first team that got one)
         EngineWire.Team scorer = null;
@@ -201,6 +208,10 @@ final class MomentsHud {
         PENDING.removeIf(p -> wall - p.born > STALE_MS);
         if (options == null || client.level == null || client.player == null || client.gui.screen() != null) return;
         if (!BingoBridge.engine() || !EngineCardHud.inMatchWorld(client)) return;
+        if (options.theme().night() && NightCelebration.draw(g, client, options.winFx())) {
+            stampAge = -1;
+            return;
+        }
         if (SHOWN.isEmpty() && PENDING.isEmpty() && stampAge < 0) return;
         // time only runs while the popups are visible
         for (var it = SHOWN.iterator(); it.hasNext(); ) {

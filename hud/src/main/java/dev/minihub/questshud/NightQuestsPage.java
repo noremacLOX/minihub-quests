@@ -16,6 +16,12 @@ final class NightQuestsPage implements NightSections.Page {
     private final NightKit.Hits hits = new NightKit.Hits();
     private final NightKit.Scroll scroll = new NightKit.Scroll();
     private String selected;
+    private final NightSearch search = new NightSearch(() -> scroll.offset = 0);
+    @Override public NightSearch search() { return search; }
+
+    private List<JournalState.Card> filtered(JournalState data) {
+        return data.quests().stream().filter(c -> search.matches(c.title())).toList();
+    }
 
     @Override public String title() { return "Задания"; }
     @Override public String icon() { return BingoTabs.ICON_QUESTS; }
@@ -25,6 +31,7 @@ final class NightQuestsPage implements NightSections.Page {
     @Override
     public void reset(NightSections.Host host) {
         scroll.offset = 0;
+        search.reset();
         selected = null;
     }
 
@@ -67,8 +74,9 @@ final class NightQuestsPage implements NightSections.Page {
         if (!data.playing()) kpis.add(new Kpi("Статус", "До начала матча", NightShell.MUTED));
         NightMatchPages.strip(g, font, kpis);
         NightKit.split(g);
+        quests = filtered(data);
         if (quests.isEmpty()) {
-            String text = data.questsAvailable() ? "Заданий пока нет" : "Задания в этой игре выключены";
+            String text = !search.empty() ? "Ничего не найдено" : data.questsAvailable() ? "Заданий пока нет" : "Задания в этой игре выключены";
             NightKit.empty(g, font, text, NightKit.CX, NightKit.BODY_Y, NightKit.CR - NightKit.CX, NightKit.BOTTOM - NightKit.BODY_Y);
             NightKit.empty(g, font, "Задания не влияют на победу. Это способ заработать монеты для магазина.",
                 NightKit.DX, NightKit.BODY_Y, NightKit.DR - NightKit.DX, NightKit.BOTTOM - NightKit.BODY_Y);
@@ -162,7 +170,7 @@ final class NightQuestsPage implements NightSections.Page {
     public boolean scroll(NightSections.Host host, double mx, double my, double amount) {
         var journal = host.journal();
         if (journal == null || journal.data() == null || mx >= NightKit.SPLIT) return false;
-        int n = journal.data().quests().size();
+        int n = filtered(journal.data()).size();
         return scroll.wheel(amount, STEP, n * STEP - (STEP - H), NightKit.BOTTOM - TOP);
     }
 
@@ -175,7 +183,7 @@ final class NightQuestsPage implements NightSections.Page {
         };
         var journal = host.journal();
         if (dir == 0 || journal == null || journal.data() == null) return false;
-        var quests = journal.data().quests();
+        var quests = filtered(journal.data());
         if (quests.isEmpty()) return false;
         var cur = selectedCard(quests);
         int index = Math.clamp(quests.indexOf(cur) + dir, 0, quests.size() - 1);
