@@ -1,0 +1,11 @@
+.gradle/
+build/
+hud/build/
+run/
+.idea/
+*.iml
+source/
+mapslot/build/
+mapslot/run-client/
+mapslot/run-server/
+logs/

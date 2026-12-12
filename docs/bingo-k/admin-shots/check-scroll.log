@@ -1,0 +1,47 @@
+panel open
+scroll 100,150 -3 used=true
+dump qScroll = 1
+drag down=true moved=true
+dump qScroll = 57
+shot b01-quests-scrolled-end
+key KEY_HOME  used=true
+dump qScroll = 0
+key KEY_PAGEDOWN  used=true
+dump qScroll = 6
+key KEY_END  used=true
+dump qScroll = 57
+key KEY_UP  used=true
+dump qScroll = 56
+scroll 100,150 3 used=true
+dump qScroll = 55
+scroll 100,150 -10 used=true
+dump pScroll = 1
+drag down=true moved=true
+dump pScroll = 20
+shot b02-prices-scrolled-end
+key KEY_PAGEUP  used=true
+dump pScroll = 14
+key KEY_END  used=true
+dump pScroll = 20
+click 50.0,268.0 used=true
+typed A
+key KEY_RETURN  used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+click 118.0,268.0 used=true
+scroll 100,200 -2 used=true
+dump eScroll = 1
+drag down=true moved=true
+dump eScroll = 3
+key KEY_HOME  used=true
+dump eScroll = 0
+key KEY_PAGEDOWN  used=true
+dump eScroll = 3
+key KEY_END  used=false
+dump eScroll = 3
+shot b03-events-scrolled-end
+done

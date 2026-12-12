@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.wool_5_colors",
+      "fallback": "Wool of 5 Colours (not White)"
+    },
+    "item": "minecraft:red_wool"
+  },
+  "scoreboardName": "mh_wool_5_colors",
+  "min": 5,
+  "relative": false,
+  "permanent": true
+}

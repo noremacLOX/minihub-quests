@@ -1,0 +1,10 @@
+
+version = '1.4.24'
+
+base {
+    archivesName = 'minihub-quests-hud'
+}
+
+dependencies {
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.5'
+}

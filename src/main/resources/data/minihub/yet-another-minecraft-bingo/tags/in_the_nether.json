@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minihub:challenge/kill_zombified_piglins",
+    "minihub:challenge/sleep_in_nether"
+  ],
+  "replace": false
+}

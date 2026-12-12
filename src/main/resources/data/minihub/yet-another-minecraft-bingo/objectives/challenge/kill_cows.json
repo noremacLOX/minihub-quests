@@ -1,0 +1,13 @@
+{
+  "type": "stats",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.kill_cows",
+      "fallback": "Kill 25 Cows"
+    },
+    "item": "minecraft:cow_spawn_egg"
+  },
+  "statType": "minecraft:killed",
+  "statName": "minecraft:cow",
+  "min": 25
+}

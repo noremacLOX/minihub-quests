@@ -1,0 +1,194 @@
+mode=write started at tick 1
+categories: [items[110, 483, 219, 402, 319], advancements[52, 27, 24, 11, 9], challenge[10, 19, 23, 19, 24], simplified[36, 96, 128, 114, 84]]
+PASS T1 four standard lists :: [items[110, 483, 219, 402, 319], advancements[52, 27, 24, 11, 9], challenge[10, 19, 23, 19, 24], simplified[36, 96, 128, 114, 84]]
+PASS T1 default page is items :: items/S
+PASS T1 every list/tier page has total rows, all enabled, icons set
+  BARRIER minecraft:chain | Chain
+  BARRIER minecraft:scute | Scute
+  BARRIER minecraft:nether/use_lodestone | Use lodestone
+  BARRIER minecraft:husbandry/break_diamond_hoe | Break diamond hoe
+  BARRIER minecraft:chain | Chain
+  BARRIER minecraft:scute | Scute
+PASS T1b names are never raw ids, icons are not barriers (stock lists) :: raw=0 barriers=6
+  challenge/A yet-another-minecraft-bingo:challenge/all_diamond_armor | All Diamond Armor | minecraft:diamond_chestplate
+  challenge/A yet-another-minecraft-bingo:challenge/all_diamond_tools | All Diamond Tools | minecraft:diamond_pickaxe
+  challenge/A yet-another-minecraft-bingo:challenge/all_seeds | All Seeds | minecraft:wheat_seeds
+  challenge/A yet-another-minecraft-bingo:challenge/many_blaze_rods | Blaze Rod ×3–8 | minecraft:blaze_rod
+  challenge/A yet-another-minecraft-bingo:challenge/many_diamond | Diamond ×4–32 | minecraft:diamond
+  challenge/A yet-another-minecraft-bingo:challenge/many_ominous_bottles | Ominous Bottle ×2–6 | minecraft:ominous_bottle
+  challenge/A yet-another-minecraft-bingo:challenge/nbt_enchanted_golden_axe | Enchanted Golden Axe | minecraft:golden_axe
+  challenge/A yet-another-minecraft-bingo:challenge/nbt_enchanted_golden_hoe | Enchanted Golden Hoe | minecraft:golden_hoe
+  challenge/A yet-another-minecraft-bingo:challenge/nbt_enchanted_golden_pickaxe | Enchanted Golden Pickaxe | minecraft:golden_pickaxe
+  challenge/A yet-another-minecraft-bingo:challenge/nbt_enchanted_golden_shovel | Enchanted Golden Shovel | minecraft:golden_shovel
+  challenge/A yet-another-minecraft-bingo:challenge/nbt_enchanted_golden_sword | Enchanted Golden Sword | minecraft:golden_sword
+  challenge/A yet-another-minecraft-bingo:challenge/stat_custom_raid_trigger | Raids Triggered | minecraft:totem_of_undying
+  challenge/A yet-another-minecraft-bingo:challenge/stat_custom_ride_horse | Ride a Horse for 5000–10000cm | minecraft:saddle
+  challenge/A yet-another-minecraft-bingo:challenge/stat_custom_ride_pig | Ride a Pig for 1000–10000cm | minecraft:carrot_on_a_stick
+  challenge/A yet-another-minecraft-bingo:challenge/stat_custom_ride_strider | Ride a Strider for 1000–10000cm | minecraft:warped_fungus_on_a_stick
+  challenge/A yet-another-minecraft-bingo:challenge/stat_killed_by_warden | Killed by Warden | minecraft:warden_spawn_egg
+  challenge/A yet-another-minecraft-bingo:challenge/stat_killed_creaking | Kill a Creaking | minecraft:creaking_heart
+  challenge/A yet-another-minecraft-bingo:challenge/stat_killed_piglin_brute | Kill a Piglin Brute | minecraft:piglin_head
+  challenge/A yet-another-minecraft-bingo:challenge/stat_killed_wither_skeleton | Kill a Wither Skeleton | minecraft:wither_skeleton_skull
+  challenge/D yet-another-minecraft-bingo:challenge/all_copper_armor | All Copper Armor | minecraft:copper_chestplate
+  challenge/D yet-another-minecraft-bingo:challenge/all_copper_tools | All Copper Tools | minecraft:copper_pickaxe
+  challenge/D yet-another-minecraft-bingo:challenge/all_leather_armor | All Leather Armor | minecraft:leather_chestplate
+  challenge/D yet-another-minecraft-bingo:challenge/all_stone_tools | All Stone Tools | minecraft:stone_pickaxe
+  challenge/D yet-another-minecraft-bingo:challenge/all_wooden_tools | All Wooden Tools | minecraft:wooden_pickaxe
+  challenge/D yet-another-minecraft-bingo:challenge/many_clay_balls | Clay Ball ×4–32 | minecraft:clay_ball
+  challenge/D yet-another-minecraft-bingo:challenge/many_coal | Coal ×4–32 | minecraft:coal
+  challenge/D yet-another-minecraft-bingo:challenge/many_ink_sacs | Ink Sac ×4–16 | minecraft:ink_sac
+  challenge/D yet-another-minecraft-bingo:challenge/many_kelp | Kelp ×4–32 | minecraft:kelp
+  challenge/D yet-another-minecraft-bingo:challenge/many_leather | Leather ×4–16 | minecraft:leather
+  challenge/D yet-another-minecraft-bingo:challenge/many_sand | Sand ×4–32 | minecraft:sand
+  challenge/D yet-another-minecraft-bingo:challenge/many_sugar_cane | Sugar Cane ×4–32 | minecraft:sugar_cane
+  challenge/D yet-another-minecraft-bingo:challenge/stat_broken_wooden_axe | Broken Wooden Axe | minecraft:wooden_axe
+  challenge/D yet-another-minecraft-bingo:challenge/stat_broken_wooden_hoe | Broken Wooden Hoe | minecraft:wooden_hoe
+  challenge/D yet-another-minecraft-bingo:challenge/stat_broken_wooden_pickaxe | Broken Wooden Pickaxe | minecraft:wooden_pickaxe
+  challenge/D yet-another-minecraft-bingo:challenge/stat_broken_wooden_shovel | Broken Wooden Shovel | minecraft:wooden_shovel
+  challenge/D yet-another-minecraft-bingo:challenge/stat_broken_wooden_sword | Broken Wooden Sword | minecraft:wooden_sword
+  challenge/D yet-another-minecraft-bingo:challenge/stat_custom_bell_ring | Bells Rung: 12 | minecraft:bell
+  challenge/D yet-another-minecraft-bingo:challenge/stat_custom_deaths | Number of Deaths: 2–8 | minecraft:player_head
+  challenge/D yet-another-minecraft-bingo:challenge/stat_custom_fish_caught | Fish Caught: 2–8 | minecraft:cod
+  challenge/D yet-another-minecraft-bingo:challenge/stat_custom_ride_boat | Row a Boat for 1000–10000cm | minecraft:oak_boat
+  challenge/D yet-another-minecraft-bingo:challenge/stat_killed_drowned | Kill a Drowned | minecraft:drowned_spawn_egg
+  challenge/D yet-another-minecraft-bingo:challenge/stat_killed_skeleton | Kill a Skeleton | minecraft:skeleton_skull
+  challenge/D yet-another-minecraft-bingo:challenge/stat_killed_zombie | Kill a Zombie | minecraft:zombie_head
+  challenge/S minihub_test:challenge/waves_300 | Survive 300 waves | minecraft:iron_sword
+  challenge/S yet-another-minecraft-bingo:challenge/all_dyes | All Dyes | minecraft:red_dye
+  challenge/S yet-another-minecraft-bingo:challenge/all_explorer_maps | All Explorer Maps | minecraft:abandoned_camp_map
+  challenge/S yet-another-minecraft-bingo:challenge/many_breeze_rods | Breeze Rod ×3–8 | minecraft:breeze_rod
+  challenge/S yet-another-minecraft-bingo:challenge/many_echo_shards | Echo Shard ×4–16 | minecraft:echo_shard
+  challenge/S yet-another-minecraft-bingo:challenge/many_shulker_shells | Shulker Shell ×4–16 | minecraft:shulker_shell
+  challenge/S yet-another-minecraft-bingo:challenge/many_trial_keys | Trial Key ×4–8 | minecraft:trial_key
+  challenge/S yet-another-minecraft-bingo:challenge/many_wind_charges | Wind Charge ×4–16 | minecraft:wind_charge
+  challenge/S yet-another-minecraft-bingo:challenge/nbt_mending_book | Mending Book | minecraft:enchanted_book
+  challenge/S yet-another-minecraft-bingo:challenge/stat_custom_raid_win | Raids Won | minecraft:totem_of_undying
+  advancements/S minecraft:adventure/adventuring_time | Adventuring Time | minecraft:diamond_boots
+  advancements/S minecraft:adventure/arbalistic | Arbalistic | minecraft:crossbow
+  advancements/S minecraft:adventure/blowback | Blowback | minecraft:wind_charge
+  items/S minecraft:beacon | Beacon | minecraft:beacon
+  items/S minecraft:black_shulker_box | Black Shulker Box | minecraft:black_shulker_box
+  items/S minecraft:blue_shulker_box | Blue Shulker Box | minecraft:blue_shulker_box
+  simplified/S minecraft:breeze_rod | Breeze Rod | minecraft:breeze_rod
+  simplified/S minecraft:chorus_flower | Chorus Flower | minecraft:chorus_flower
+  simplified/S minecraft:chorus_fruit | Chorus Fruit | minecraft:chorus_fruit
+PASS T3 datapack objective (pack present at start) is listed
+PASS T3 its name/icon come from the display data :: Survive 300 waves | minecraft:iron_sword
+PASS T3 config entries not loaded yet
+PASS T3 entry added to the config tier list file shows up after the reload
+PASS T3 config entry whose objective comes from a pack enabled later: listed with the pack's name and icon :: Live added objective | minecraft:emerald
+PASS T3 datapack entry still there after the config reload
+  before +type=item -tedious -uncategorized -unobtainable distinct=1054
+  before +items distinct=1161
+  before +challenge distinct=95
+  before +simplified -tedious -unobtainable distinct=408
+  before +type=advancement -tedious -unobtainable distinct=95
+  before +advancements distinct=121
+  chosen [yet-another-minecraft-bingo:challenge/many_wind_charges, minihub_test:challenge/waves_300, minecraft:netherite_ingot, minecraft:dragon_breath]
+PASS T4 control: yet-another-minecraft-bingo:challenge/many_wind_charges appears in generated cards before :: 132 of 1800
+PASS T4 control: minihub_test:challenge/waves_300 appears in generated cards before :: 88 of 1800
+PASS T4 control: minecraft:netherite_ingot appears in generated cards before :: 86 of 1800
+PASS T4 control: minecraft:dragon_breath appears in generated cards before :: 77 of 1800
+PASS T4 control: item is in Bingo's supported set
+PASS T5 disable challenge/S yet-another-minecraft-bingo:challenge/many_wind_charges :: Цель отключена. Состав изменится со следующей карточки.
+PASS T5 disable challenge/S minihub_test:challenge/waves_300 :: Цель отключена. Состав изменится со следующей карточки.
+PASS T5 disable items/A minecraft:netherite_ingot :: Цель отключена. Состав изменится со следующей карточки.
+PASS T5 disable items/S minecraft:dragon_breath :: Цель отключена. Состав изменится со следующей карточки.
+PASS T5 switching an objective back on restores it in the live lists :: Цель включена. Состав изменится со следующей карточки.
+PASS T5 ...and it appears in new cards again :: 62
+PASS T5 switch it off again :: Цель отключена. Состав изменится со следующей карточки.
+PASS T5 stored in admin settings :: [yet-another-minecraft-bingo:challenge/many_wind_charges, minihub_test:challenge/waves_300, minecraft:netherite_ingot, minecraft:dragon_breath]
+PASS T5 not in Bingo's live tier lists: yet-another-minecraft-bingo:challenge/many_wind_charges
+PASS T5 not in Bingo's live tier lists: minihub_test:challenge/waves_300
+PASS T5 not in Bingo's live tier lists: minecraft:netherite_ingot
+PASS T5 not in Bingo's live tier lists: minecraft:dragon_breath
+PASS T5 live lists still hold the rest :: 1780
+PASS T5 page shows them as disabled
+PASS T5 counters: enabled S = total - disabled rows in S :: [8, 20, 23, 19, 24] / [11, 20, 23, 19, 24]
+PASS T5 uncategorized source no longer holds yet-another-minecraft-bingo:challenge/many_wind_charges
+PASS T5 uncategorized source no longer holds minihub_test:challenge/waves_300
+PASS T5 uncategorized source no longer holds minecraft:netherite_ingot
+PASS T5 uncategorized source no longer holds minecraft:dragon_breath
+PASS T6 400 new cards for [+type=item -tedious -uncategorized -unobtainable] contain no switched-off id :: leaks=0
+PASS T6 400 new cards for [+items] contain no switched-off id :: leaks=0
+PASS T6 400 new cards for [+challenge] contain no switched-off id :: leaks=0
+PASS T6 400 new cards for [+simplified -tedious -unobtainable] contain no switched-off id :: leaks=0
+PASS T6 400 new cards for [+type=advancement -tedious -unobtainable] contain no switched-off id :: leaks=0
+PASS T6 400 new cards for [+advancements] contain no switched-off id :: leaks=0
+PASS T7 a music disc (tag member) is listed in items :: minecraft:music_disc_5
+PASS T7 disable tag member minecraft:music_disc_5 :: Цель отключена. Состав изменится со следующей карточки.
+PASS T7 tag member gone from live lists
+  switched off 23 challenge objectives before the first refusal
+PASS T8 a refusal happens before the list is emptied :: В списке «Испытания» тир D остался бы пустым
+PASS T8 challenge list keeps its tiers filled :: [8, 20, 23, 19, 1]/[11, 20, 23, 19, 24]
+PASS T8 no tier is empty :: [8, 20, 23, 19, 1]
+PASS T8 enable-all of a tier restores everything but the chosen ones :: 5 vs 5
+PASS T8 round-robin switching stops at 25 enabled objectives in the list :: 69 switched, left=25, В списке «Испытания» должно остаться минимум 25 целей
+PASS T8 disabling a whole tier is refused :: Отключать весь тир сразу нельзя
+PASS T8 unknown id is refused :: Этой цели нет в выбранном тире
+PASS T9 settings survive QuestAdmin.load() :: 5
+PASS T9 admin.json holds the new field :: ["minecraft:music_disc_5","minihub_test:challenge/waves_300","yet-another-minecraft-bingo:challenge/many_wind_charges","minecraft:dragon_breath","minecraft:netherite_ingot"]
+PASS T9 an old admin.json without the field loads (nothing disabled)
+PASS T9 other settings of the old file kept :: true
+PASS T9 save again
+PASS T9 refresh
+PASS T9 live lists exclude after reload of settings: yet-another-minecraft-bingo:challenge/many_wind_charges
+PASS T9 live lists exclude after reload of settings: minihub_test:challenge/waves_300
+PASS T9 live lists exclude after reload of settings: minecraft:netherite_ingot
+PASS T9 live lists exclude after reload of settings: minecraft:dragon_breath
+PASS T9 live lists exclude after reload of settings: minecraft:music_disc_5
+PASS T10 after /reload (fresh Bingo data) the switched-off ids are still excluded :: [yet-another-minecraft-bingo:challenge/many_wind_charges, minihub_test:challenge/waves_300, minecraft:netherite_ingot, minecraft:dragon_breath, minecraft:music_disc_5]
+PASS T10 custom objective stays excluded
+PASS T10 ...but still listed (as disabled) so it can be switched back on
+PASS T10 600 cards after /reload contain none of the chosen ids :: leaks=0
+PASS T11 PoolPage survives the network codec :: 1823 bytes, 11 rows
+PASS T11 largest page (items/A) round-trips :: 483 rows, 52316 bytes
+PASS M1 control: minecraft:beacon appears in S-only cards and not in A-only cards before the move :: S 176/300, A 0/600
+PASS M1 move S->A accepted :: Цель перенесена в тир A. Состав изменится со следующей карточки.
+PASS M1 live Bingo list holds it in tier A :: A
+PASS M1 page lists it in A with from=S and not in S :: S
+PASS M1 counters follow the move :: [109, 484, 219, 402, 319]
+PASS M1 after the move: never in S-only cards, A-level frequency in A-only cards :: S 0/400; A 162/800 = 20,3% vs the 20 most frequent native A items 22,6% (Bingo weights ungrouped items up; mean over all A items would be ~5%)
+PASS M2 a music disc (tag member) is listed :: minecraft:music_disc_13 in S
+PASS M2 a single tag member moves S->A and the live list agrees :: Цель перенесена в тир A. Состав изменится со следующей карточки.
+PASS M2 other members of the tag stay where they were :: S
+PASS M3 moves survive QuestAdmin.load() :: {items|minecraft:music_disc_13=A, items|minecraft:beacon=A}
+PASS M3 admin.json holds tierOverrides :: {"items|minecraft:music_disc_13":"A","items|minecraft:beacon":"A"}
+PASS M3 an admin.json without tierOverrides loads (no moves, disabling kept)
+PASS M3 save again
+PASS M4 after /reload (fresh Bingo data) minecraft:beacon is still in tier A :: A
+PASS M4 after /reload (fresh Bingo data) minecraft:music_disc_13 is still in tier A :: A
+PASS M5 per-row reset puts it back into S :: Перенос сброшен. Состав изменится со следующей карточки.
+PASS M5 resetting an unmoved row is refused :: Эта цель не перенесена
+PASS M5 two more moves into C :: [minecraft:beacon, minecraft:black_shulker_box]
+PASS M5 reset of the tier puts both back :: Переносы в тире сброшены. Состав изменится со следующей карточки.
+PASS M6 move to the same tier refused
+PASS M6 unknown tier refused
+PASS M6 id not in the shown tier refused
+PASS M6 moving the last objectives out of a tier is refused (tier must not become empty) :: 10 moved, then: В списке «Испытания» тир S остался бы пустым
+PASS M7 a moved objective can be switched off too (disabling wins)
+PASS M7 ...and back on in its moved tier
+  control hits (no history) for the three recorded cards: 694, 654, 696
+PASS V0 without history Bingo sees its own map (no wrapper)
+PASS V1 a started match is recorded :: 1
+PASS V1 last match, 'much rarer' (default): objectives appear at ~0.15 of the usual rate :: hits 88 vs control 694 = 0,13 (expected ~0,15)
+PASS V1 the page marks recent rows (recent=1) and carries the strength
+PASS V2 two matches ago: ~0.40 :: hits 281 vs control 694 = 0,40 (expected ~0,41)
+PASS V2 ...while the new last match is at ~0.15 :: hits 102 vs control 654 = 0,16 (expected ~0,15)
+PASS V3 three matches ago: ~0.70 :: hits 442 vs control 694 = 0,64 (expected ~0,70)
+PASS V3 history holds the last three matches :: 3
+PASS V3 the fourth match pushes the oldest out
+PASS V3 ...and the pushed-out match is back to normal (1.0) :: hits 650 vs control 694 = 0,94 (expected ~1,00)
+PASS V4 strength 'rarer': last match at ~0.40 :: hits 414 vs control 696 = 0,59 (expected ~0,40)
+PASS V4 strength 'usual': last match at ~1.0 :: hits 721 vs control 696 = 1,04 (expected ~1,00)
+PASS V4 'usual' removes the wrapper again
+PASS V5 a lobby re-roll (state pregame, card true) is not recorded :: 3
+PASS V6 small pool: challenge list cut to 25 enabled objectives :: 25
+PASS V6 the whole remaining list is in the history: 200 cards still generate with 25 objectives each (never fails) :: short=0
+PASS V6 and again :: 300
+PASS V7 history and strength survive QuestAdmin.load() :: 3 matches
+PASS V7 admin.json holds recentObjectives
+PASS V7 an old admin.json without the fields loads (empty history, default strength)
+PASS V8 «Сбросить историю повторов» clears the history :: История повторов сброшена
+PASS V8 invalid strength refused
+RESULT write run: all checks passed

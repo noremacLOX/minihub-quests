@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.kill_5_mob_types",
+      "fallback": "Kill 5 Different Mob Types"
+    },
+    "item": "minecraft:iron_sword"
+  },
+  "scoreboardName": "mh_kill_5_mob_types",
+  "min": 5,
+  "relative": false,
+  "permanent": true
+}

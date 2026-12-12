@@ -1,0 +1,14 @@
+mode=verify started at tick 1
+PASS R1 switches loaded from admin.json after restart :: 5
+PASS R1 live Bingo lists exclude them right after start :: [yet-another-minecraft-bingo:challenge/many_wind_charges, minihub_test:challenge/waves_300, minecraft:netherite_ingot, minecraft:dragon_breath, minecraft:music_disc_5]
+PASS R1 listed as disabled: yet-another-minecraft-bingo:challenge/many_wind_charges
+PASS R1 listed as disabled: minihub_test:challenge/waves_300
+PASS R1 1200 cards after restart contain none :: leaks=0
+PASS R2 move items|minecraft:music_disc_13 -> A survives the restart and is live :: A
+PASS R2 after restart: never in S-only cards, appears in A-only cards :: S 0/300, A 3/800
+PASS R3 repeat history persisted over the restart :: 3
+PASS R3 after restart the last match is still avoided (~0.15) :: hits 100 vs control 654 = 0,15 (expected ~0,15)
+  game state now playing
+PASS R4 real game start (state PLAYING) records the card's objectives :: 25 ids, history 3 -> 3
+PASS R4 the same game is not recorded twice
+RESULT verify run: all checks passed

@@ -1,0 +1,22 @@
+{
+  "key.minihub_quests_hud.open": "Open MiniHub journal or shop",
+  "key.minihub_quests_hud.open_bingo": "Open the Bingo window",
+  "key.category.minihub_quests_hud.controls": "MiniHub Quests",
+  "subtitles.minihub_quests_hud.quest_stamp": "Quest completed",
+  "minihub.bingo.tame_three": "Tame a Wolf, a Cat and a Parrot",
+  "minihub.bingo.flowers_10": "10 Different Flowers at Once",
+  "minihub.bingo.stained_glass_6": "6 Different Stained Glass Blocks",
+  "minihub.bingo.eat_golden_apples": "Eat 6 Golden Apples",
+  "minihub.bingo.break_golden_tool": "Break a Golden Tool",
+  "minihub.bingo.kill_zombified_piglins": "Kill 12 Zombified Piglins",
+  "minihub.bingo.kill_wolf": "Kill a Wolf",
+  "minihub.bingo.kill_cows": "Kill 25 Cows",
+  "minihub.bingo.wool_5_colors": "Wool of 5 Colours (not White)",
+  "minihub.bingo.explored_map": "Fully Explored Map",
+  "minihub.bingo.break_spawner": "Break a Spawner",
+  "minihub.bingo.eat_whole_cake": "Eat a Whole Cake Alone",
+  "minihub.bingo.sleep_in_nether": "Try to Sleep in the Nether",
+  "minihub.bingo.locksmith": "Locksmith: 5 Wooden Doors or Trapdoors",
+  "minihub.bingo.dress_armor_stand": "Dress an Armor Stand",
+  "minihub.bingo.kill_5_mob_types": "Kill 5 Different Mob Types"
+}

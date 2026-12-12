@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [],
+  "S": [],
+  "A": [
+    "minihub:challenge/flowers_10",
+    "minihub:challenge/stained_glass_6",
+    "minihub:challenge/eat_golden_apples",
+    "minihub:challenge/kill_zombified_piglins",
+    "minihub:challenge/kill_cows",
+    "minihub:challenge/eat_whole_cake",
+    "minihub:challenge/sleep_in_nether"
+  ],
+  "B": [
+    "minihub:challenge/break_golden_tool",
+    "minihub:challenge/wool_5_colors",
+    "minihub:challenge/explored_map",
+    "minihub:challenge/break_spawner",
+    "minihub:challenge/locksmith",
+    "minihub:challenge/dress_armor_stand",
+    "minihub:challenge/kill_5_mob_types"
+  ],
+  "C": [
+    "minihub:challenge/tame_three",
+    "minihub:challenge/kill_wolf"
+  ],
+  "D": []
+}

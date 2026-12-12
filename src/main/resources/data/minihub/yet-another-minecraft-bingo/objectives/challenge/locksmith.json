@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.locksmith",
+      "fallback": "Locksmith: 5 Wooden Doors or Trapdoors"
+    },
+    "item": "minecraft:oak_door"
+  },
+  "scoreboardName": "mh_locksmith",
+  "min": 5,
+  "relative": false,
+  "permanent": true
+}

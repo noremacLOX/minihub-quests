@@ -1,0 +1,11 @@
+fallback (no label) minecraft:coal -> Уголь | minecraft:coal
+fallback (no label) minecraft:story/iron_tools -> И кирка без дела ржавеет | minecraft:knowledge_book
+fallback (no label) minecraft:adventure/adventuring_time -> Время приключений | minecraft:knowledge_book
+fallback (no label) yet-another-minecraft-bingo:challenge/stat_custom_deaths -> Stat custom deaths | minecraft:paper
+fallback (no label) yet-another-minecraft-bingo:challenge/stat_custom_ride_boat -> Проплыть на лодке %sсм | minecraft:paper
+fallback (no label) yet-another-minecraft-bingo:challenge/never_get_kelp -> Never get kelp | minecraft:paper
+fallback (no label) minecraft:dead_bush -> Мёртвый куст | minecraft:dead_bush
+fallback (no label) minihub_test:challenge/waves_300 -> Waves 300 | minecraft:paper
+fallback (no label) yet-another-minecraft-bingo:simplified/one_of_banner -> Любой Флаг | minecraft:paper
+fallback (no label) yet-another-minecraft-bingo:challenge/stat_killed_zombie -> Убить Зомби | minecraft:paper
+shot 72-stats-drill-old-archive-fallback

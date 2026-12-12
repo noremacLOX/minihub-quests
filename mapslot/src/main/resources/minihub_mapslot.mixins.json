@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.minihub.mapslot.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ContainerScreenAccess", "RecipeBookScreenAccess"],
+  "injectors": {"defaultRequire": 1}
+}

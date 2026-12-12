@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "minihub_quests_hud",
+  "version": "1.4.24",
+  "name": "MiniHub Quests HUD",
+  "description": "Закреплённая кнопка квестов MiniHub",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {"client": ["dev.minihub.questshud.QuestHud"]},
+  "mixins": [{"config": "minihub_quests_hud.mixins.json", "environment": "client"}],
+  "depends": {
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.165.0"
+  }
+}

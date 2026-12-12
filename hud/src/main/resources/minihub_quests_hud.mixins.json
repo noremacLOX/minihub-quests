@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.minihub.questshud.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["PersonaNameTag"],
+  "injectors": {"defaultRequire": 1}
+}

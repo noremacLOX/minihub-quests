@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "overrides": {
+    "minihub_quests": {
+      "-depends": {
+        "minihub": "*"
+      }
+    }
+  }
+}

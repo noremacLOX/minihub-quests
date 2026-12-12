@@ -1,0 +1,13 @@
+{
+  "type": "stats",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.kill_zombified_piglins",
+      "fallback": "Kill 12 Zombified Piglins"
+    },
+    "item": "minecraft:zombified_piglin_spawn_egg"
+  },
+  "statType": "minecraft:killed",
+  "statName": "minecraft:zombified_piglin",
+  "min": 12
+}

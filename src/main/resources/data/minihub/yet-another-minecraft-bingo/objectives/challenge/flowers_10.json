@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.flowers_10",
+      "fallback": "10 Different Flowers at Once"
+    },
+    "item": "minecraft:cornflower"
+  },
+  "scoreboardName": "mh_flowers_10",
+  "min": 10,
+  "relative": false,
+  "permanent": true
+}

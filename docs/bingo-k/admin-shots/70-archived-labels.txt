@@ -1,0 +1,20 @@
+   archived cell (old) minecraft:coal -> no label
+   archived cell (old) minecraft:story/iron_tools -> no label
+   archived cell (old) yet-another-minecraft-bingo:challenge/stat_custom_deaths -> no label
+   archived cell (old) yet-another-minecraft-bingo:challenge/stat_custom_ride_boat -> no label
+   archived cell (old) yet-another-minecraft-bingo:challenge/never_get_kelp -> no label
+   archived cell (old) minecraft:dead_bush -> no label
+   archived cell (old) minihub_test:challenge/waves_300 -> no label
+   archived cell (old) yet-another-minecraft-bingo:simplified/one_of_banner -> no label
+   archived cell (old) minecraft:adventure/adventuring_time -> no label
+   archived cell (old) yet-another-minecraft-bingo:challenge/stat_killed_zombie -> no label
+   archived cell (new) minecraft:coal -> {"text":"","extra":[{"translate":"item.minecraft.coal"}," ×4–32"]} | minecraft:coal
+   archived cell (new) minecraft:story/iron_tools -> {"translate":"advancements.story.iron_tools.title"} | minecraft:iron_pickaxe
+   archived cell (new) yet-another-minecraft-bingo:challenge/stat_custom_deaths -> {"text":"","extra":[{"translate":"stat.minecraft.deaths"},": 2–8"]} | minecraft:player_head
+   archived cell (new) yet-another-minecraft-bingo:challenge/stat_custom_ride_boat -> {"translate":"bingo.objective.challenge.stat_custom_ride_boat","fallback":"Row a Boat for 1000–10000cm","with":["1000–10000"]} | minecraft:oak_boat
+   archived cell (new) yet-another-minecraft-bingo:challenge/never_get_kelp -> {"translate":"bingo.objective.inverse","fallback":"Never get %s","with":[{"translate":"block.minecraft.kelp"}]} | minecraft:kelp
+   archived cell (new) minecraft:dead_bush -> {"translate":"block.minecraft.dead_bush"} | minecraft:dead_bush
+   archived cell (new) minihub_test:challenge/waves_300 -> {"translate":"bingo.objective.challenge.waves_300","fallback":"Survive 300 waves"} | minecraft:iron_sword
+   archived cell (new) yet-another-minecraft-bingo:simplified/one_of_banner -> {"translate":"bingo.objective.simplified.one_of_banner","fallback":"Any Banner"} | minecraft:red_banner
+   archived cell (new) minecraft:adventure/adventuring_time -> {"translate":"advancements.adventure.adventuring_time.title"} | minecraft:diamond_boots
+   archived cell (new) yet-another-minecraft-bingo:challenge/stat_killed_zombie -> {"translate":"bingo.objective.challenge.stat_killed_zombie","fallback":"Kill a Zombie"} | minecraft:zombie_head

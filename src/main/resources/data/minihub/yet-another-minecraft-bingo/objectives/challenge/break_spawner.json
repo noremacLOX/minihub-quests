@@ -1,0 +1,12 @@
+{
+  "type": "stats",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.break_spawner",
+      "fallback": "Break a Spawner"
+    },
+    "item": "minecraft:spawner"
+  },
+  "statType": "minecraft:mined",
+  "statName": "minecraft:spawner"
+}

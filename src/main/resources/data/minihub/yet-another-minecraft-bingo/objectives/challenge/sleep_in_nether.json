@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.sleep_in_nether",
+      "fallback": "Try to Sleep in the Nether"
+    },
+    "item": "minecraft:red_bed"
+  },
+  "scoreboardName": "mh_sleep_in_nether",
+  "min": 1,
+  "relative": false,
+  "permanent": true
+}

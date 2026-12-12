@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "minihub_mapslot",
+  "version": "${version}",
+  "name": "MiniHub Map Slot",
+  "description": "Отдельный слот для карты сокровищ или исследователя и указатель над хотбаром. Ставится на сервер и на клиенты.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.minihub.mapslot.MapSlotMod"],
+    "client": ["dev.minihub.mapslot.client.MapSlotClient"]
+  },
+  "mixins": [{"config": "minihub_mapslot.mixins.json", "environment": "client"}],
+  "depends": {
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.165.0"
+  },
+  "suggests": {"minihub_quests_hud": "*"}
+}

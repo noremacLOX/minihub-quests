@@ -1,0 +1,18 @@
+allprojects {
+    afterEvaluate { p ->
+        if (p.path == ':hud') {
+            p.loom.runs.named('server') { runDir 'run/srv' }
+            p.loom.runs.named('client') {
+                programArgs '--username', 'Tester', '--quickPlayMultiplayer', 'localhost:25621', '--width', '1280', '--height', '720'
+            }
+        }
+    }
+}
+allprojects {
+    afterEvaluate { p ->
+        if (p.path == ':hud') {
+            p.tasks.register('printCp') { doLast { new File(System.getenv('SP_OUT') ?: 'cp-out.txt').text = p.sourceSets.main.compileClasspath.files.join(';') } }
+        }
+    }
+}
+

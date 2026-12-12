@@ -1,0 +1,22 @@
+{
+  "key.minihub_quests_hud.open": "Открыть журнал или магазин MiniHub",
+  "key.minihub_quests_hud.open_bingo": "Открыть окно Бинго",
+  "key.category.minihub_quests_hud.controls": "Квесты MiniHub",
+  "subtitles.minihub_quests_hud.quest_stamp": "Квест выполнен",
+  "minihub.bingo.tame_three": "Приручить волка, кота и попугая",
+  "minihub.bingo.flowers_10": "10 разных цветов в инвентаре",
+  "minihub.bingo.stained_glass_6": "6 разных цветных стёкол в инвентаре",
+  "minihub.bingo.eat_golden_apples": "Съесть 6 золотых яблок",
+  "minihub.bingo.break_golden_tool": "Сломать золотой инструмент",
+  "minihub.bingo.kill_zombified_piglins": "Убить 12 зомбифицированных пиглинов",
+  "minihub.bingo.kill_wolf": "Убить волка",
+  "minihub.bingo.kill_cows": "Убить 25 коров",
+  "minihub.bingo.wool_5_colors": "Шерсть 5 цветов (кроме белого)",
+  "minihub.bingo.explored_map": "Полностью исследованная карта",
+  "minihub.bingo.break_spawner": "Сломать спавнер",
+  "minihub.bingo.eat_whole_cake": "Съесть целый торт в одиночку",
+  "minihub.bingo.sleep_in_nether": "Попытаться поспать в Незере",
+  "minihub.bingo.locksmith": "Слесарь: 5 видов деревянных дверей и люков",
+  "minihub.bingo.dress_armor_stand": "Одеть стойку для брони",
+  "minihub.bingo.kill_5_mob_types": "Убить 5 разных видов мобов"
+}

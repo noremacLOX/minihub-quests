@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Bingo Night: концепт публичной версии</title>
+<style>
+:root{--night:#12102A;--panel:#1E1B40;--raise:#2A2758;--line:#45408A;--ink:#F4F1FF;--mut:#A9A4D6;--gold:#FFC93C;--gold2:#B97F00;--mint:#4ADE80;--sky:#4CC2FF;--rose:#FF5D73}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0a18;color:var(--ink);font:13px/1.45 Consolas,"Lucida Console",monospace;padding:20px 20px 0}
+.doc{font-family:"Segoe UI",sans-serif;max-width:1040px}
+h1{font:700 22px "Segoe UI",sans-serif;margin:0 0 4px}h2{font:700 18px "Segoe UI",sans-serif;color:var(--gold);margin:34px 0 8px}
+.lead{color:#b9b5dd;font:14px/1.5 "Segoe UI",sans-serif;margin:0 0 14px;max-width:1040px}
+button{font:inherit;color:inherit}
+svg.px{display:inline-block;vertical-align:middle;flex:none}
+.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font:13px "Segoe UI",sans-serif;color:#b9b5dd;max-width:1040px}
+.ctl .gap{width:14px}
+.cb{border:2px solid #000;background:#221f45;color:#e9e6ff;padding:5px 12px;cursor:pointer;font:13px "Segoe UI",sans-serif;box-shadow:2px 2px 0 #0008}
+.cb.on{background:var(--gold);color:#201500;font-weight:700}
+.cb:active{transform:translate(1px,1px)}
+
+/* сцена: как будто экран игры */
+.stage{position:relative;width:1040px;height:585px;overflow:hidden;border:2px solid #000;background:linear-gradient(#79c4ff,#cfeaff 62%);user-select:none}
+.sun{position:absolute;right:120px;top:50px;width:46px;height:46px;background:#fff6c2;box-shadow:0 0 0 6px #fff6c255}
+.cloud{position:absolute;height:18px;background:#ffffffd9}
+.ground{position:absolute;left:0;right:0;bottom:0;height:200px;background:repeating-linear-gradient(90deg,#5aa83c 0 26px,#62b344 26px 52px)}
+.ground::after{content:"";position:absolute;left:0;right:0;top:26px;bottom:0;background:repeating-linear-gradient(90deg,#7a5230 0 26px,#84593a 26px 52px)}
+.tree{position:absolute;bottom:200px;width:26px;height:78px;background:#6b4a2a}
+.tree::before{content:"";position:absolute;left:-39px;top:-52px;width:104px;height:78px;background:#3f8f35;box-shadow:inset -8px -8px 0 #2f7029}
+.hill{position:absolute;bottom:200px;background:#4f9a36}
+.hotbar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;border:2px solid #000;background:#0008}
+.hotbar i{width:34px;height:34px;border:2px solid #8b8b8b;display:block}
+.hotbar i:first-child{border-color:#fff}
+.cross{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:linear-gradient(#fff,#fff) center/2px 14px no-repeat,linear-gradient(#fff,#fff) center/14px 2px no-repeat;mix-blend-mode:difference}
+.shade{position:absolute;inset:0;background:#0a0820b8;backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .15s}
+.shade.on{opacity:1}
+.hintkey{position:absolute;left:10px;bottom:10px;background:#000a;padding:4px 8px;font-size:11px;color:#fff}
+.hudcard{position:absolute;right:10px;top:10px;display:none;grid-template-columns:repeat(5,14px);gap:2px;padding:5px;background:#000a;border:2px solid #000}
+.hudcard.on{display:grid}.hudcard i{width:14px;height:14px;background:#3a376b;display:block}
+
+/* окно */
+.win{position:absolute;left:80px;top:32px;width:880px;height:520px;display:grid;grid-template-columns:150px 1fr;background:var(--panel);border:2px solid #000;box-shadow:inset 2px 2px 0 #ffffff1c,inset -2px -2px 0 #0006,6px 6px 0 #0009;transition:opacity .12s,transform .12s}
+.win.hide{opacity:0;transform:translateY(8px);pointer-events:none}
+.rail{background:var(--night);border-right:2px solid #000;padding:8px 6px;display:flex;flex-direction:column;gap:3px}
+.brand{display:flex;align-items:center;gap:6px;color:var(--gold);font-weight:700;letter-spacing:1px;padding:4px 6px 9px;border-bottom:2px solid #000;margin-bottom:5px;text-shadow:2px 2px 0 #000}
+.nav{display:flex;align-items:center;gap:8px;padding:7px 6px;color:var(--mut);cursor:pointer;border:2px solid transparent;background:none;text-align:left;width:100%}
+.nav:hover{color:var(--ink);background:#ffffff0d}
+.nav.on{background:var(--raise);color:var(--ink);border-color:#000;box-shadow:inset 3px 0 0 var(--gold)}
+.nav.on svg{color:var(--gold)}
+.nav kbd{margin-left:auto;font-size:10px;color:#7d78b3;border:1px solid #45408A;padding:0 4px}
+.nav .badge{margin-left:auto;background:var(--rose);color:#fff;font-size:10px;padding:0 5px}
+.sep{flex:1}
+.main{display:flex;flex-direction:column;min-width:0;position:relative}
+.top{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-bottom:2px solid #000;background:#ffffff08}
+.crumb{color:var(--mut)}.crumb b{color:var(--ink)}
+.phase{font-size:11px;padding:2px 7px;border:2px solid #000;font-weight:700}
+.search{margin-left:auto;width:190px;height:26px;border:2px solid #000;background:var(--night);color:var(--ink);font:inherit;font-size:12px;padding:0 8px;outline:none}
+.search:focus,.input:focus{box-shadow:0 0 0 2px var(--gold)}
+.coins{display:flex;align-items:center;gap:5px;color:var(--gold);font-weight:700;transition:transform .2s}
+.coins.bump{transform:scale(1.2)}
+.x{width:26px;height:26px;border:2px solid #000;background:var(--raise);color:var(--mut);cursor:pointer}.x:hover{background:var(--rose);color:#fff}
+.strip{display:flex;gap:8px;padding:8px 12px;border-bottom:2px solid #000;min-height:54px;align-items:center}
+.kpi{flex:1;background:var(--raise);border:2px solid #000;padding:4px 9px;box-shadow:inset 2px 2px 0 #ffffff14}
+.kpi small{display:block;color:var(--mut);font-size:11px}.kpi b{font-size:15px}
+.body{flex:1;display:grid;grid-template-columns:1fr 270px;min-height:0}
+.content{padding:10px 12px;overflow:auto;border-right:2px solid #000}
+.detail{padding:10px 12px;background:#00000033;overflow:auto}
+.detail h3{margin:0 0 4px;font-size:15px;text-shadow:2px 2px 0 #0008}.detail p,.content p{color:var(--mut);margin:6px 0;font-size:12px}.detail p b,.content p b{color:var(--ink)}
+h4{margin:10px 0 6px;font-size:12px;color:var(--mut);font-weight:400;text-transform:uppercase;letter-spacing:1px}
+.empty{color:#7d78b3;margin-top:50px;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border:2px solid #000;background:var(--raise);color:var(--ink);cursor:pointer;font-size:12px;box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #0005}
+.btn:hover{filter:brightness(1.2)}.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--gold);color:#201500;font-weight:700}
+.btn.go{background:var(--mint);color:#04210f;font-weight:700;height:38px;font-size:15px;letter-spacing:2px}
+.btn.bad{background:#5a1f2c;color:#ffd0d6}
+.btn:disabled{background:#33305a;color:#7d78b3;cursor:not-allowed;filter:none}
+.btn.wide{width:100%;margin-top:7px}.btn.sm{height:24px;padding:0 8px;font-size:11px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:11px;border:2px solid #000;padding:1px 8px;color:var(--mut);background:var(--night);cursor:pointer}
+.chip.on{background:var(--gold);color:#201500;font-weight:700}.chip.st{cursor:default;color:var(--ink);background:var(--raise)}
+.chip.off{opacity:.45;cursor:not-allowed}
+.cardg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:372px}
+.cell{aspect-ratio:1;background:var(--raise);border:2px solid #000;position:relative;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:inset 2px 2px 0 #ffffff14,inset -2px -2px 0 #0005}
+.cell:hover{filter:brightness(1.2)}
+.cell.mine{background:color-mix(in srgb,var(--tc) 35%,var(--raise))}
+.cell.sel{outline:3px solid var(--gold);outline-offset:1px;z-index:1}
+.cell.dim{opacity:.2}.cell.hid svg{opacity:0}.cell.hid::before{content:"?";font-size:22px;color:var(--mut);position:absolute}
+.pips{position:absolute;left:3px;bottom:3px;display:flex;gap:2px}.pips i{width:7px;height:7px;border:1px solid #000;display:block}
+.tier{position:absolute;right:3px;top:1px;font-size:9px;color:#8d88c2}
+.tm{position:absolute;right:3px;bottom:1px;font-size:9px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--mut);font-weight:400;text-align:left;padding:5px;border-bottom:2px solid #000}
+td{padding:6px 5px;border-bottom:1px solid #ffffff12}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#ffffff0d}tr.sel td{background:#ffffff1a}
+.dot{display:inline-block;width:9px;height:9px;border:1px solid #000;margin-right:6px;vertical-align:middle}
+.head{display:inline-grid;place-items:center;width:20px;height:20px;border:2px solid #000;color:#000;font-weight:700;font-size:11px;margin-right:5px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tiles.two{grid-template-columns:repeat(2,1fr)}
+.tile{background:var(--raise);border:2px solid #000;padding:8px;display:flex;gap:9px;align-items:center;cursor:pointer;text-align:left;box-shadow:inset 2px 2px 0 #ffffff14,inset -2px -2px 0 #0005;width:100%}
+.tile:hover{filter:brightness(1.15)}.tile b{font-size:12px;display:block}.tile span{font-size:11px;color:var(--mut)}.tile span.g{color:var(--gold)}
+.tile.sel{outline:3px solid var(--gold);outline-offset:-1px}.tile.lock{opacity:.45}.tile.off{display:none}
+.tile .icb{width:36px;height:36px;display:grid;place-items:center;background:var(--night);border:2px solid #000;flex:none}
+.field{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:7px 0}.field label{font-size:12px;color:var(--ink)}.field small{grid-column:2;color:var(--mut);font-size:11px;margin-top:-5px}
+.input{height:28px;width:80px;border:2px solid #000;background:var(--night);padding:0 8px;font:inherit;font-size:12px;color:var(--ink);outline:none}
+.input.err{box-shadow:0 0 0 2px var(--rose)}.errtxt{color:var(--rose);font-size:11px;min-height:14px}
+.seg{display:flex;flex-wrap:wrap}.seg .btn{box-shadow:none;margin-right:-2px;height:26px;padding:0 9px}.seg .btn.on{background:var(--gold);color:#201500;font-weight:700}
+.sw{width:38px;height:20px;border:2px solid #000;background:var(--night);position:relative;cursor:pointer;flex:none;padding:0}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;background:#7d78b3}
+.sw.on{background:var(--mint)}.sw.on::after{left:20px;background:#04210f}
+.mod{display:flex;gap:10px;align-items:flex-start;padding:8px;border:2px solid #000;background:var(--raise);margin-bottom:6px}
+.mod b{display:block}.mod span{color:var(--mut);font-size:11px}.mod.offm{opacity:.6}
+.bar{height:8px;background:var(--night);border:2px solid #000;margin-top:4px}.bar>div{height:100%;background:var(--gold);transition:width .3s}
+.feed div{padding:6px 0;border-bottom:1px solid #ffffff12;display:flex;gap:9px;align-items:center}.feed time{color:#7d78b3}
+.feed .new{animation:fl 1.2s}@keyframes fl{from{background:#ffc93c44}to{background:none}}
+.rules{background:var(--raise);border:2px solid #000;padding:9px 10px;box-shadow:inset 2px 2px 0 #ffffff14}
+.rules .rt{color:var(--gold);font-weight:700;display:flex;gap:6px;align-items:center}
+.rules .big{color:var(--ink);font-size:13px;margin:6px 0 8px}
+.warn{border:2px solid #000;background:#4a3200;color:#ffdf8a;padding:6px 8px;font-size:11px;margin-top:8px}
+.teams4{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tcol{border:2px solid #000;background:var(--raise);padding:7px;border-top:6px solid var(--tc);min-height:118px;display:flex;flex-direction:column;gap:4px}
+.tcol.me{outline:3px solid var(--gold);outline-offset:-1px}.tcol .tn{font-weight:700;color:var(--tc)}.tcol .pl{font-size:12px;display:flex;align-items:center}
+.tcol .btn{margin-top:auto}
+.steps{display:flex;gap:0;flex:1}.steps button{flex:1;height:34px;border:2px solid #000;margin-right:-2px;background:var(--night);color:var(--mut);cursor:pointer;font-size:12px}
+.steps button.on{background:var(--gold);color:#201500;font-weight:700}.steps button.done{color:var(--mint)}
+.foot{display:flex;gap:8px;align-items:center;padding:6px 12px;border-top:2px solid #000;font-size:11px;color:#8d88c2}.foot .sp{flex:1}
+.toast{position:absolute;right:12px;bottom:36px;background:var(--night);border:2px solid #000;box-shadow:inset 0 -3px 0 var(--gold);color:var(--ink);padding:7px 11px;font-size:12px;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none;z-index:5}
+.toast.show{opacity:1;transform:none}.toast.bad{box-shadow:inset 0 -3px 0 var(--rose)}
+.modal{position:absolute;inset:0;background:#000a;display:none;place-items:center;z-index:6}.modal.show{display:grid}
+.modal .box{background:var(--panel);border:2px solid #000;padding:14px;width:330px;box-shadow:6px 6px 0 #0009}
+.coach{position:absolute;inset:0;background:#0a0820e6;display:none;place-items:center;z-index:7}.coach.show{display:grid}
+.coach .box{width:420px;background:var(--panel);border:2px solid #000;padding:18px;text-align:center;box-shadow:6px 6px 0 #0009}
+.coach .n{color:var(--gold);font-size:11px;letter-spacing:2px}.coach h3{font-size:17px;margin:8px 0;text-shadow:2px 2px 0 #000}.coach p{color:var(--mut);margin:0 0 14px}
+.keycap{display:inline-grid;place-items:center;min-width:30px;height:30px;border:2px solid #000;background:var(--gold);color:#201500;font-weight:700;box-shadow:inset -2px -3px 0 #0004;padding:0 6px}
+
+/* моменты: всё по центру экрана */
+.moments{position:absolute;left:50%;top:46px;width:320px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:8}
+.mom{background:var(--night);border:2px solid #000;box-shadow:inset 4px 0 0 var(--mc,var(--gold)),4px 4px 0 #0008;padding:7px 10px 7px 13px;display:flex;gap:9px;align-items:center;opacity:0;transform:translateY(-10px);transition:.22s}
+.mom.in{opacity:1;transform:none}.mom b{display:block}.mom span{color:var(--mut);font-size:11px}.mom .plus{margin-left:auto;color:var(--gold);font-weight:700}
+.mom.banner{justify-content:center;text-align:center;font-weight:700;letter-spacing:1px;background:var(--gold);color:#201500;box-shadow:4px 4px 0 #0008}
+.mom.banner span{color:#4a3200}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:320px;text-align:center;pointer-events:none;z-index:9}
+.count{font-size:120px;font-weight:700;color:#fff;text-shadow:6px 6px 0 #000;line-height:1;animation:pop .6s}
+.count.word{font-size:54px;color:var(--gold)}
+.goalline{background:#000b;padding:6px 8px;margin-top:10px;font-size:12px}
+@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+.stamp{display:inline-block;font-size:58px;font-weight:700;color:var(--gold);border:6px solid var(--gold);padding:2px 16px;transform:rotate(-8deg);text-shadow:4px 4px 0 #000;box-shadow:4px 4px 0 #000,inset 4px 4px 0 #000;background:#12102Acc;animation:stampin .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampin{from{transform:rotate(-8deg) scale(2.6);opacity:0}to{transform:rotate(-8deg);opacity:1}}
+.peek{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#12102Ae6;border:2px solid #000;padding:10px;display:none;z-index:4;box-shadow:6px 6px 0 #0009;text-align:center}
+.peek.on{display:block}.peek .cardg{width:260px;max-width:none}.peek .cell{cursor:default}
+.cer{position:absolute;inset:0;background:#0a0820f2;display:none;place-items:center;z-index:10;cursor:pointer}
+.cer.show{display:grid}.cer .col{width:320px;text-align:center}
+.cer h2{font:700 13px Consolas,monospace;color:var(--mut);letter-spacing:3px;margin:0 0 10px}
+.cer .skip{position:absolute;right:12px;bottom:10px;color:#8d88c2;font-size:11px}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:236px;margin-top:6px}
+.pdm{display:flex;flex-direction:column;align-items:center;width:118px}
+.pdm .figs{display:flex;gap:11px;justify-content:center;position:relative;z-index:2}
+.pdm .blk{width:100%;background:var(--raise);border:2px solid #000;border-top:6px solid var(--tc);box-shadow:inset 2px 2px 0 #ffffff14,inset -2px -2px 0 #0005;padding:4px 2px;font-size:11px;animation:rise .5s both}
+.pdm .blk b{display:block;font-size:22px;color:var(--tc);text-shadow:2px 2px 0 #000}.pdm .blk small{display:block;color:var(--mut)}.pdm .blk em{font-style:normal;color:var(--gold);font-weight:700}
+.pdm.p1 .blk{height:104px}.pdm.p2 .blk{height:76px}.pdm.p3 .blk{height:56px}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.fig{display:flex;flex-direction:column;align-items:center;width:26px}
+.fig .hd{width:20px;height:20px;border:2px solid #000;background:var(--sk);box-shadow:inset 0 6px 0 var(--hr);position:relative;display:block}
+.fig .hd::after{content:'';position:absolute;left:3px;top:9px;width:3px;height:3px;background:#1c1838;box-shadow:7px 0 0 #1c1838}
+.fig .bd{width:20px;height:20px;border:2px solid #000;border-top:0;background:var(--tc);display:block;position:relative}
+.fig .bd::before,.fig .bd::after{content:'';position:absolute;top:-2px;width:6px;height:18px;border:2px solid #000;background:var(--sk);box-shadow:inset 0 9px 0 var(--tc)}
+.fig .bd::before{left:-8px}.fig .bd::after{right:-8px}
+.fig .lg{display:flex}.fig .lg b{width:10px;height:14px;border:2px solid #000;border-top:0;background:#2b2f6b;display:block;transform-origin:top}
+.fig small{font-size:9px;color:#fff;margin-top:2px;white-space:nowrap}
+.figs.walk{animation:walkin 1.9s linear both}
+.figs.walk .lg b:first-child{animation:leg .24s 7 alternate}.figs.walk .lg b:last-child{animation:leg .24s 7 alternate-reverse}
+.figs.walk .fig{animation:cheer .4s 1.95s 4 alternate}
+@keyframes leg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes walkin{0%{transform:translate(-330px,110px)}70%{transform:translate(-78px,110px)}84%{transform:translate(-36px,-26px)}100%{transform:translate(0,0)}}
+@keyframes cheer{to{transform:translateY(-9px)}}
+.pod{display:flex;align-items:center;gap:8px;border:2px solid #000;background:var(--raise);padding:8px 10px;margin-bottom:6px;border-left:8px solid var(--tc);text-align:left;animation:slide .35s both}
+.pod .pl{flex:1}.pod .pl small{display:block;color:var(--mut);font-size:11px}.pod .cn{color:var(--gold);font-weight:700}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.award{border:2px solid #000;background:var(--raise);padding:12px;margin-bottom:8px;animation:flip .45s both;box-shadow:inset 0 4px 0 var(--gold)}
+.award .t{color:var(--gold);font-weight:700;font-size:15px}.award .w{font-size:13px;margin:4px 0}.award .v{color:var(--mut);font-size:11px}
+@keyframes flip{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+.mapbox{border:2px solid #000;background:#1b3b2a}
+
+/* справочник и набор */
+.craft{display:flex;gap:10px;align-items:center}.cg{display:grid;grid-template-columns:repeat(3,34px)}
+.cg i,.craft .res{width:34px;height:34px;background:var(--night);border:2px solid #000;display:grid;place-items:center;margin:-1px}
+.craft .res{width:44px;height:44px;margin:0}
+.chance{display:inline-block;width:70px;height:8px;background:var(--night);border:2px solid #000;vertical-align:middle;margin-right:6px}.chance i{display:block;height:100%;background:var(--gold)}
+.glist{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.gi{aspect-ratio:1;background:var(--raise);border:2px solid #000;display:grid;place-items:center;cursor:pointer;padding:0}.gi:hover{filter:brightness(1.25)}
+.gi.sel{outline:3px solid var(--gold);outline-offset:-1px}.gi.nod{opacity:.55}
+.kgrid{display:grid;grid-template-columns:repeat(9,40px);padding:1px}
+.ks{width:40px;height:40px;background:var(--night);border:2px solid #000;margin:-1px;display:grid;place-items:center;position:relative;padding:0;cursor:pointer}
+span.ks{cursor:default}.ks.sel{outline:3px solid var(--gold);outline-offset:-3px;z-index:1}
+.ks .cnt{position:absolute;right:3px;bottom:0;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
+/* игрок без мода: штатные окна игры */
+.vwin{position:absolute;inset:0;display:none;place-items:center;z-index:3}.vwin.on{display:grid}
+.vd{width:420px;text-align:center;color:#fff;font-size:13px;margin:0 auto}
+.vd .vt{font-size:15px;text-shadow:2px 2px 0 #3f3f3f;margin-bottom:10px}
+.vd .vb{background:#000a;padding:10px 12px;margin-bottom:10px;text-align:left;line-height:1.55;color:#e0e0e0;max-height:250px;overflow:auto}.vd .vb b{color:#fff}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vbtn{min-height:32px;border:2px solid #000;background:#6f6f6f;color:#fff;cursor:pointer;text-shadow:2px 2px 0 #3f3f3f;box-shadow:inset 2px 2px 0 #a8a8a8,inset -2px -2px 0 #4a4a4a;font-size:12px}
+.vbtn:hover{background:#7f8fc0}.vbtn.full{grid-column:1/-1}
+.vchest{background:#c6c6c6;border:2px solid #000;padding:8px 10px 10px;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #555;width:max-content;margin:0 auto}
+.vchest .vt{text-align:left;font-size:13px;margin-bottom:6px;color:#3f3f3f}
+.vslots{display:grid}
+.vslot{width:40px;height:40px;background:#8b8b8b;box-shadow:inset 2px 2px 0 #373737,inset -2px -2px 0 #fff;display:grid;place-items:center;position:relative;cursor:pointer;border:0;padding:0}
+.vslot:hover{background:#b4b4c8}.vslot .cnt{position:absolute;right:3px;bottom:1px;color:#fff;font-size:11px;text-shadow:1px 1px 0 #3f3f3f}
+.vslot .own{position:absolute;inset:2px;border:3px solid var(--oc);pointer-events:none}
+.stage.pack .vd .vb{background:#12102Aee;border:2px solid #000}
+.stage.pack .vd .vt{color:var(--gold);text-shadow:2px 2px 0 #000;letter-spacing:1px}
+.stage.pack .vbtn{background:var(--raise);box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #0005;text-shadow:none}
+.stage.pack .vbtn:hover{filter:brightness(1.25)}.stage.pack .vbtn.pri{background:var(--gold);color:#201500;font-weight:700}
+.stage.pack .vchest{background:var(--panel);box-shadow:inset 2px 2px 0 #ffffff1c,inset -2px -2px 0 #0006,6px 6px 0 #0009}
+.stage.pack .vchest .vt{color:var(--gold)}
+.stage.pack .vslot{background:var(--raise);box-shadow:inset 2px 2px 0 #0006,inset -2px -2px 0 #ffffff14}
+.vtitle{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:320px;text-align:center;pointer-events:none;z-index:9}
+.vtitle .big{font-weight:700;color:#fff;text-shadow:4px 4px 0 #3f3f3f;line-height:1.1}
+.vtitle .sub{font-size:15px;color:#fff;text-shadow:2px 2px 0 #3f3f3f;margin-top:6px}
+.vaction{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);width:320px;text-align:center;color:#fff;text-shadow:2px 2px 0 #3f3f3f;font-size:14px;pointer-events:none;z-index:9}
+.vboss{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:300px;text-align:center;color:#fff;text-shadow:2px 2px 0 #3f3f3f;font-size:12px;pointer-events:none;z-index:9}
+.vboss i{display:block;height:8px;border:2px solid #000;margin-top:3px;background:var(--bc)}
+.vside{position:absolute;right:0;top:38%;background:#0007;color:#fff;font-size:12px;padding:4px 7px;display:none;min-width:130px}
+.vside.on{display:block}.vside div{display:flex;justify-content:space-between;gap:14px}.vside .h{justify-content:center;color:#FFC93C}
+.vchat{position:absolute;left:6px;bottom:58px;width:330px;font-size:12px;color:#fff;pointer-events:none;z-index:2}.vchat div{background:#0008;padding:2px 5px;margin-top:1px}
+/* панели на экране во время матча */
+.hudl{position:absolute;inset:0;pointer-events:none;z-index:1}
+.hw{position:absolute;background:#12102Ad9;border:2px solid #000;box-shadow:inset 2px 2px 0 #ffffff14;padding:5px 7px;color:var(--ink);font-size:11px;white-space:nowrap}
+.hw .hh{font-size:9px;letter-spacing:1px;color:var(--mut);margin-bottom:4px}
+.hw .big{font-size:21px;font-weight:700;line-height:1;text-shadow:2px 2px 0 #000}
+.hw .bar{height:6px;margin-top:4px}
+.hc{display:grid;grid-template-columns:repeat(5,var(--cs));gap:2px}
+.hc i{width:var(--cs);height:var(--cs);background:#2A2758;display:grid;place-items:center;border:1px solid #000}
+.hc i.near{outline:2px solid var(--gold);outline-offset:-2px}
+.hs .r{display:flex;align-items:center;gap:2px;margin-top:2px;color:#cfcbf0}.hs .r b{margin-left:auto;padding-left:14px}.hs .r.me{color:#fff;font-weight:700}
+.harrow{display:inline-block;font-size:22px;color:var(--gold);font-weight:700;transition:transform .8s}
+.hudl.edit{pointer-events:auto;z-index:11;background:#0a082088}
+.hudl.edit .hw{cursor:move;outline:2px dashed var(--gold);outline-offset:2px}
+.hw.tbar{background:none;border:0;box-shadow:none;padding:0;text-align:center;color:#fff;text-shadow:2px 2px 0 #000;font-size:12px}
+.hw.tbar u{display:block;height:8px;border:2px solid #000;margin-top:3px;background:#0008;text-decoration:none}.hw.tbar u i{display:block;height:100%;background:#4CC2FF}
+.hw.line{padding:3px 8px;font-size:12px}.hw.line .harrow{font-size:14px}
+.hs .r.fl{animation:rowfl .5s 3}@keyframes rowfl{50%{background:#ffffff40}}
+.seen{border:2px solid #000;background:var(--night);padding:6px 8px;font-size:12px}.seen div{margin-bottom:6px}.seen small{display:block;color:var(--mut);font-size:10px}.seen .ovh{background:#0007;padding:1px 5px}
+.hbar{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid #000;box-shadow:6px 6px 0 #0009;padding:10px 12px;text-align:center;font-size:12px}
+.vtime{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:300px;text-align:center;color:#fff;text-shadow:2px 2px 0 #3f3f3f;font-size:12px;display:none;pointer-events:none;z-index:2}
+.vtime.on{display:block}.vtime u{display:block;height:8px;border:2px solid #000;margin-top:3px;background:#0008;text-decoration:none}.vtime u i{display:block;height:100%;background:#2F6BFF}
+.vboss{top:44px}.vchat{left:112px}
+.vmap{position:absolute;left:10px;bottom:40px;display:none;background:#d9cda3;border:2px solid #000;padding:6px;box-shadow:inset 2px 2px 0 #fff8,inset -2px -2px 0 #0004}
+.vmap.on{display:block}.vmap div{display:grid;grid-template-columns:repeat(5,13px);gap:2px}.vmap i{width:13px;height:13px;background:#b9ab7c;display:block}.vmap small{display:block;font-size:9px;color:#4a4226;margin-top:3px}
+/* текстовая часть */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:1040px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1040px}
+.c{background:#15132e;border:1px solid #2e2a5c;padding:12px;font-family:"Segoe UI",sans-serif}.c h3{margin:0 0 6px;font-size:15px}.c p,.c li{margin:0;color:#b9b5dd;font-size:13.5px;line-height:1.5}.c ul,.c ol{margin:0;padding-left:18px}
+.c .num{color:var(--gold);font:700 12px Consolas,monospace;letter-spacing:1px}
+.sw6{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:1040px}
+.swt{border:2px solid #000;padding:26px 8px 6px;font:11px Consolas,monospace;color:#000}
+.where{width:1040px;border-collapse:collapse;font:13px/1.45 "Segoe UI",sans-serif;background:#15132e;border:1px solid #2e2a5c}
+.where th{color:#b9b5dd;padding:8px 10px;border-bottom:1px solid #2e2a5c;text-align:left}.where td{padding:8px 10px;border-bottom:1px solid #221f45;vertical-align:top;color:#dcd9f5;cursor:default}
+.where td:first-child{color:var(--gold);font-weight:600;white-space:nowrap}.where tr.cur td{background:#2a2758}
+.yes{margin-top:8px;border:2px solid #000;background:#221f45;padding:4px 14px;cursor:pointer;color:#e9e6ff}
+.yes.on{background:var(--mint);color:#04210f;font-weight:700}
+.sticky{position:sticky;bottom:0;background:#0b0a18f2;padding:10px 0;margin-top:20px;border-top:1px solid #2e2a5c;font:13px "Segoe UI",sans-serif;max-width:1040px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="doc">
+<h1>Bingo Night: как может выглядеть публичная версия</h1>
+<p class="lead">Идея одной фразой: <b>вечер настольной игры в Майнкрафте</b>. Ведущий за минуту собирает игру из готового набора правил, друзья садятся за «стол», играют матч, а в конце мод сам устраивает церемонию с наградами. Ниже живой прототип: он нажимается, как в игре. Название пока рабочее.</p>
+</div>
+
+<div class="ctl">
+ <span>Где ты:</span>
+ <button class="cb" data-c="lobby" onclick="setCtx('lobby')">В лобби</button><button class="cb" data-c="match" onclick="setCtx('match')">Идёт матч</button><button class="cb" data-c="after" onclick="setCtx('after')">После матча</button>
+ <span class="gap"></span><span>Кто ты:</span>
+ <button class="cb" data-r="1" onclick="setRole(true)">Ведущий</button><button class="cb" data-r="0" onclick="setRole(false)">Игрок</button>
+ <span class="gap"></span><span>У тебя:</span>
+ <button class="cb" data-k="mod" onclick="setClient('mod')">Мод</button><button class="cb" data-k="pack" onclick="setClient('pack')">Без мода + текстуры</button><button class="cb" data-k="vanilla" onclick="setClient('vanilla')">Без мода</button>
+ <span class="gap"></span>
+ <button class="cb" onclick="coach(0)">Первый запуск</button>
+ <button class="cb" id="bkey" title="Нажми: меню. Зажми во время матча: карточка">Клавиша B</button>
+</div>
+
+<div class="stage" id="stage">
+ <div class="sun"></div><div class="cloud" style="left:90px;top:70px;width:120px"></div><div class="cloud" style="left:520px;top:110px;width:170px"></div>
+ <div class="hill" style="left:0;width:240px;height:60px"></div><div class="hill" style="left:640px;width:400px;height:40px"></div>
+ <div class="ground"></div><div class="tree" style="left:150px"></div><div class="tree" style="left:850px"></div>
+ <div class="cross"></div><div class="hotbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="hudcard" id="hudcard"></div>
+ <div class="hintkey" id="hintkey"></div>
+ <div class="peek" id="peek"></div>
+ <div class="hudl" id="hudl"></div><div class="vtime" id="vtime"></div><div class="vmap" id="vmap"></div>
+ <div class="vside" id="vside"></div><div class="vchat" id="vchat"></div>
+ <div class="shade" id="shade"></div>
+ <div class="vwin" id="vwin"></div>
+ <div class="win" id="win">
+  <div class="rail"><div class="brand" id="brand"></div><div id="navs"></div><div class="sep"></div><div id="navs2"></div></div>
+  <div class="main">
+   <div class="top"><span class="phase" id="phase"></span><span class="crumb" id="crumb"></span><input class="search" id="q" placeholder="Поиск  Ctrl+F" oninput="render()"><span class="coins" id="coins"></span><button class="x" title="Закрыть (Esc или B)" onclick="closeWin()">✕</button></div>
+   <div class="strip" id="strip"></div>
+   <div class="body"><div class="content" id="content"></div><div class="detail" id="detail"></div></div>
+   <div class="foot"><span id="hint"></span><span class="sp"></span><span id="footr"></span></div>
+   <div class="toast" id="toast"></div>
+   <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+   <div class="coach" id="coach"><div class="box" id="cbox"></div></div>
+  </div>
+ </div>
+ <div class="moments" id="moments"></div>
+ <div class="center" id="center"></div>
+ <div class="vtitle" id="vtitle"></div><div class="vaction" id="vaction"></div><div class="vboss" id="vboss"></div>
+ <div class="cer" id="cer"></div>
+</div>
+
+<div class="ctl" style="margin-top:10px">
+ <span>Показать момент:</span>
+ <button class="cb" onclick="mCapture()">Клетка закрыта</button><button class="cb" onclick="mRival()">Соперник закрыл</button><button class="cb" onclick="mNear()">Одна до линии</button><button class="cb" onclick="mBingo()">БИНГО</button><button class="cb" onclick="mEvent()">Ивент</button><button class="cb" onclick="countdown()">Отсчёт</button><button class="cb" onclick="ceremony()">Церемония</button>
+</div>
+
+<div class="doc">
+<h2>1. Что это за продукт</h2>
+<div class="grid3">
+ <div class="c"><div class="num">ДЛЯ КОГО</div><h3>Компания друзей на вечер</h3><p>От 2 до 20 человек, один из них ведущий. Половина игроков зашла первый раз и ничего читать не будет. Поэтому любая вещь в моде должна объясняться одной фразой прямо на экране.</p></div>
+ <div class="c"><div class="num">ЧЕМ ЦЕПЛЯЕТ</div><h3>Матч как шоу</h3><p>Отсчёт перед стартом, всплывашка при закрытой клетке, печать «БИНГО!», церемония с наградами в конце. Каждый такой момент уже готовый кусок для ролика, монтировать почти не надо.</p></div>
+ <div class="c"><div class="num">НАЗВАНИЕ</div><h3>Три варианта</h3><p><b>Bingo Night</b>: «вечер бинго», сразу понятно и хорошо звучит в ролике.<br><b>Bingo Party</b>: проще, но таких слов много.<br><b>Loot &amp; Lines</b>: оригинальнее, но непонятно без пояснения.<br>Занятость имён на Modrinth я не проверял.</p></div>
+</div>
+
+<h2>2. Стиль: ночь и золото</h2>
+<p class="lead">Тёмно-фиолетовая «ночь» как фон, золото только для главного действия и монет, цвета команд яркие. Панели пиксельные: чёрная рамка в 2 пикселя, светлая грань сверху слева и твёрдая тень без размытия. Всё это рисуется в Майнкрафте обычными прямоугольниками и своим набором картинок, шрифт остаётся игровым.</p>
+<div class="sw6" id="swatches"></div>
+<div class="grid3" style="margin-top:12px">
+ <div class="c"><h3>Одна тема вместо пяти</h3><p>Сейчас в моде пять тем. Для публичной версии лучше одна узнаваемая, чтобы скриншоты и ролики выглядели одинаково. Игроку остаётся выбор цвета акцента (попробуй в «Настройках» прототипа).</p></div>
+ <div class="c"><h3>Картинки вместо слов</h3><p>Клетка это иконка предмета, команда это цвет, монеты это золото. Текст только там, где без него никак. Так интерфейс читается и на русском, и на английском, и в мелком кадре.</p></div>
+ <div class="c"><h3>Золото одно на экране</h3><p>На каждом экране золотая кнопка одна: «Я готов», «СТАРТ», «Купить». Новичок всегда видит, что нажимать дальше.</p></div>
+</div>
+
+<h2>3. Одна клавиша и три состояния</h2>
+<table class="where" id="where"><thead><tr><th>Где ты</th><th>Как открыть</th><th>Что на экране само</th><th>Что в меню</th></tr></thead><tbody>
+<tr data-c="lobby"><td>В лобби</td><td><b>B</b> открывает меню на «Столе»</td><td>Ничего</td><td>Стол (правила игры, команды, «Я готов»), Профиль, Персонализация (титул, эффект, цвет ника), История. У ведущего ещё «Пульт»: сборка игры и СТАРТ</td></tr>
+<tr data-c="match"><td>Идёт матч</td><td><b>B</b> нажал: меню. <b>B</b> зажал: карточка поверх игры, отпустил: пропала</td><td>Панели: карточка слева сверху, счёт справа, время и ивент по центру, метка внизу. Каждая включается, выключается и двигается. Плюс короткие моменты</td><td>Карточка, Команды, Лента, Задания, Магазин. Разделы, которые ведущий выключил, видны серыми с подписью почему</td></tr>
+<tr data-c="after"><td>После матча</td><td>Церемония идёт сама, потом <b>B</b></td><td>Церемония, её можно пропустить</td><td>Итоги, Награды, Карта, Статистика, Хроника. Кнопки «Сохранить картинку» и «Готов к следующей»</td></tr>
+</tbody></table>
+<p class="lead" style="margin-top:10px">Сейчас журнал открывается на K, а карточка отдельной клавишей самого Бинго. В новой версии всё на одной клавише B (её можно сменить в настройках игры). Глубина всегда две ступени: раздел слева, подробности справа. Отдельных окон поверх окон нет.</p>
+
+<h2>4. Сборка игры в нашем меню</h2>
+<div class="grid2">
+ <div class="c"><h3>Четыре шага, но хватает первого</h3><ol><li><b>Набор.</b> Готовые правила: Классика, Захват, Блиц 15 минут, Вслепую, Переполох. Выбрал и можно сразу СТАРТ.</li><li><b>Правила.</b> Режим, цель, лимит времени, сложность, когда игра кончается.</li><li><b>Игроки и мир.</b> Команды, PvP, сохранение вещей, элитры, ночное зрение, стартовый набор.</li><li><b>Модули.</b> Задания и монеты, магазин, пакости, случайные ивенты, награды за места. Каждый включается одним переключателем.</li></ol></div>
+ <div class="c"><h3>Что это даёт</h3><ul><li>Все настройки игры Бинго (я взял их из самого мода: режимы Standard, Lockout, Inventory, Hidden, Consume, цели, лимит времени и остальное) собраны в одном нашем окне.</li><li>Справа всегда «карточка игры»: те же правила одной фразой. Её же видят все игроки на «Столе» до старта.</li><li>Предупреждения показываются до старта, а не после. Например «Захват» с целью «Линии» может зайти в тупик, рядом кнопка «Исправить».</li><li>Свои настройки можно сохранить как собственный набор.</li></ul><p style="margin-top:8px">Не проверено: все ли настройки Бинго можно менять из нашего мода командами. Это первое, что надо выяснить перед разработкой.</p></div>
+</div>
+
+<h2>5. Три уровня: можно играть и без мода</h2>
+<p class="lead">Сервер сам понимает, что стоит у игрока, и показывает интерфейс тем способом, который у него работает. Переключи «У тебя» над прототипом и открой меню: все три уровня нажимаются.</p>
+<table class="where" id="levels"><thead><tr><th>Уровень</th><th>Что нужно игроку</th><th>Как выглядит</th><th>Чего нет</th></tr></thead><tbody>
+<tr data-k="vanilla"><td>Без мода</td><td>Ничего. Зашёл на сервер и играет</td><td>Меню по штатной клавише «Быстрые действия» (G). Окна игры с кнопками, карточка и магазин в сундуке, моменты крупными надписями, счёт сбоку</td><td>Карточки по зажатой клавише, карты маршрутов, меток союзников, картинки с итогами</td></tr>
+<tr data-k="pack"><td>Без мода + текстуры</td><td>Один раз нажать «Принять» набор текстур при входе</td><td>То же самое, но в нашем стиле: цвета «ночь и золото», свои иконки, печать «БИНГО!»</td><td>То же, что и уровнем выше</td></tr>
+<tr data-k="mod"><td>С модом</td><td>Поставить мод</td><td>Полное окно из прототипа: разделы слева, подробности справа, поиск, карта, церемония</td><td>Ничего</td></tr>
+</tbody></table>
+<p class="lead" style="margin-top:10px">Окна с кнопками и клавиша «Быстрые действия» в Майнкрафте 26.3 есть, это я проверил по файлам игры. Вживую на сервере не запускал. Цена: главные экраны придётся делать дважды, для мода и для обычного клиента.</p>
+
+<h2>6. Справочник предметов и стартовый набор</h2>
+<div class="grid2">
+ <div class="c"><h3>Справочник вместо JEI</h3><ul><li>Открывается из клетки кнопкой «Где достать», клавишей R или разделом «Справочник».</li><li>Сверху строка <b>«Проще всего»</b>: самый лёгкий способ одной фразой.</li><li>Ниже всё по порядку: крафт, сундуки (постройка и шанс), мобы (шанс и количество), торговля (житель, уровень, цена), где встречается в мире, прочее (рыбалка, обмен с пиглинами).</li><li>Шансы считает сервер из таблиц добычи самой игры, поэтому они верны и для чужих наборов данных. Руками их вписывать не надо.</li><li>Игроку без мода то же самое показывается текстом в окне.</li></ul><p style="margin-top:8px">Цифры в прототипе примерные, я писал их по памяти. Не проверено: в каком виде в 26.3 лежат сделки жителей. Названия построек для сундуков придётся подписать вручную. Рецепты можно брать через JEI, как сейчас, или читать из игры напрямую, тогда JEI ставить не нужно.</p></div>
+ <div class="c"><h3>Стартовый набор</h3><ul><li>В сборке игры, шаг 3: готовые наборы «Инструменты», «Еда», «Быстрый старт» и кнопка «Настроить».</li><li>Редактор: слева сетка набора как инвентарь, справа предметы по группам с поиском. Клик по предмету кладёт его в набор, у выбранного меняется количество кнопками.</li><li>Кому выдавать: каждому игроку или сундуком на команду. Выдавать ли снова после смерти.</li><li>У Бинго стартовый набор уже есть (вещи игрока и сундук команды), так что это удобная оболочка над его настройкой.</li><li>Ведущий без мода собирает набор по-старому: кладёт вещи в сундук.</li></ul></div>
+</div>
+
+<div class="grid3" style="margin-top:12px">
+ <div class="c"><h3>Задания по категориям</h3><p>В прототипе 84 задания в 10 категориях: Добыча, Крафт, Еда и ферма, Бой, Путешествия, Стройка, Животные, Незер, Забавы и Челленджи. В «Челленджах» то, что все знают по роликам: MLG с ведром, «Пол это лава», спидран в Незер, хардкор, пацифист. Такие же челленджи можно ставить и клетками на карточку Бинго. У каждого сложность: лёгкое, среднее или сложное. Ведущий включает категории и сложность, выключает отдельные задания, выбирает, сколько заданий на игру и размер наград. Готовые наборы: Для новичков, Обычный, Сложный, Без Незера.</p></div>
+ <div class="c"><h3>Ивенты настраиваются в лобби</h3><p>Пульт ведущего, шаг 4, «Настроить ивенты». Список до 20 ивентов, у каждого переключатель. Среди них известные челленджи: «Пол это лава», «Обмен местами», «Не прыгай», «Дождь из динамита», «Случайный дроп», «Охота». Справа у выбранного: что происходит (эффект, сундук из данжа, торговец, переполох, монеты, челлендж), кому, шанс, сколько длится. Сверху как часто игра проверяет ивенты и три готовых режима. Кнопка «Показать, как выглядит» проигрывает объявление.</p></div>
+ <div class="c"><h3>Метка только по карте</h3><p>Компаса, который сразу ведёт к постройке, нет. Метка появляется, только пока у игрока есть карта лагеря или склада, и показывает точку с разбросом 5 блоков, чтобы сундук пришлось поискать. Разброс ведущий меняет в модуле «Магазин»: точно, 5 или 10 блоков.</p></div>
+</div>
+
+<div class="grid3" style="margin-top:12px">
+ <div class="c"><h3>Титулы перед ником</h3><p>Лобби, раздел «Персонализация». Мод сам считает, кто первый за все матчи по каждому показателю: вскопал больше всех блоков, тот «Крот», прошёл больше всех, тот «Турист», чаще всех умирал, тот «Невезучий». Титул переходящий: обогнали, и он уходит к другому. Есть и вечные титулы за достижение. Если титулов несколько, игрок надевает один или ходит без титула.</p></div>
+ <div class="c"><h3>Где виден титул</h3><p>В чате, в списке игроков по Tab, над головой, на «Столе» и на пьедестале. Работает и у игроков без мода, потому что имя с титулом рассылает сервер.</p></div>
+ <div class="c"><h3>Что ещё можно надеть</h3><p>Эффект вокруг игрока (уже есть в моде), цвет ника, эффект победы на пьедестале, свой звук закрытой клетки. Всё открывается за игру, а не за деньги, и на сам матч не влияет.</p></div>
+</div>
+
+<h2>7. План ролика</h2>
+<div class="grid3">
+ <div class="c"><div class="num">ХУК, ПЕРВЫЕ 2 СЕКУНДЫ</div><h3>«Мы превратили Майнкрафт в настольную игру»</h3><p>В кадре сразу печать «БИНГО!» и церемония, а не меню. Запасные хуки: «Бинго, где можно напакостить друзьям» и «Этот мод сам делает итоги матча».</p></div>
+ <div class="c"><div class="num">6 КАДРОВ, 20-30 СЕКУНД</div><ol><li>Печать «БИНГО!» и награды (итог вперёд)</li><li>Ведущий жмёт набор «Захват» и СТАРТ</li><li>Отсчёт 3-2-1 с целью игры</li><li>Зажал B: карточка поверх игры</li><li>Купил «Туман», у соперника темнеет экран</li><li>Картинка с итогами и надпись «играй с друзьями»</li></ol></div>
+ <div class="c"><div class="num">ФИНАЛ ДЛЯ РОЛИКА</div><h3>Пьедестал со скинами</h3><p>После печати с победителем появляется пьедестал. Второе и третье место уже стоят, а победитель (или вся команда) своими скинами выходит слева, запрыгивает на первое место и радуется. С модом это сцена в окне церемонии. Без мода сервер ставит на настоящий пьедестал в лобби манекены со скинами игроков: такие существа в игре есть, в 26.3 это ещё надо проверить.</p></div>
+ <div class="c"><div class="num">БЕЗ ЛИШНЕГО НА ЭКРАНЕ</div><h3>Важное по центру, остальное по краям</h3><p>Всплывашки, отсчёт, печать и церемония появляются по центру и сами пропадают. Постоянно на экране только то, что нужно в игре: карточка, счёт сбоку, полоса времени сверху и одна строка над инвентарём. Когда чужая команда закрывает клетку, карточка не выскакивает: строка этой команды в счёте мигает, а запись уходит в ленту.</p></div>
+</div>
+
+<h2>8. Что нужно, чтобы выложить публично</h2>
+<div class="grid2">
+ <div class="c"><h3>Отвязать от нашего сервера</h3><ul><li>Сейчас в описании мода указана зависимость от серверного MiniHub 1.4.2+. Чужой сервер должен работать без него.</li><li>Три файла (сервер, HUD, слот карты) лучше свести к одному моду, который ставится и игроку, и на сервер.</li><li>Наши внутренние шутки-задания (сообщения «42», «67» в общий чат и подобное) вынести в отдельный необязательный набор.</li><li>Встроенный обновлятор качает с нашего GitHub. Для Modrinth его, скорее всего, придётся убрать: правила площадки я не проверял.</li></ul></div>
+ <div class="c"><h3>Оформить как продукт</h3><ul><li>Английский язык во всех окнах, сейчас всё на русском.</li><li>Бинго от fennifith указать зависимостью и не класть его файл внутрь. На Modrinth у него лицензия LGPL-3.0, дополнения к такому моду допустимы.</li><li>Страница на Modrinth: иконка, 5-6 картинок (стол, сборка игры, карточка, момент, церемония, итоги), короткая гифка, одна фраза описания.</li><li>Название без «MiniHub» и без совпадения с чужими модами.</li></ul></div>
+</div>
+
+<h2>9. Порядок работ</h2>
+<div class="c" style="max-width:1040px"><ol>
+<li><b>Панели на экране в матче</b>: счёт и время рядом с карточкой Бинго, переключатели и готовые раскладки. Меняется только клиентский мод, сервер трогать не надо. <span style="color:var(--mint)">В работе.</span></li>
+<li><b>Новая рамка, кнопки и цвета</b> во всех нынешних окнах, тема «ночь и золото».</li>
+<li><b>Одна клавиша B</b>, меню с разделами слева, карточка по зажатой B.</li>
+<li><b>Пульт ведущего</b>: наборы правил, сборка игры, старт, «Добавить время» и «Продолжить матч». Нужны и сервер, и клиент.</li>
+<li><b>Стартовый набор, задания по категориям, редактор ивентов, метка с разбросом</b>.</li>
+<li><b>«Стол» в лобби, моменты и церемония</b> после матча.</li>
+<li><b>Справочник предметов</b>.</li>
+<li><b>Игрок без мода</b>: диалоги на G, сундуки, набор текстур.</li>
+<li><b>Первые 60 секунд, английский язык, отвязка от нашего сервера</b>, страница на Modrinth, ролик.</li>
+</ol>
+<p style="margin:8px 0 0;color:var(--mut)">Проверено по файлам Бинго 2.15.1: у него есть открытый интерфейс для других модов. Через него меняются время, PvP, сохранение вещей, элитры, ночное зрение, рецепты, измерение и расстояние спавна, условие победы и конца игры, игра запускается и завершается. Режим (захват, вслепую и другие), цель и сложность карточки меняются командами /bingo. В живой игре это ещё не запускалось.</p></div>
+
+<h2>10. Отметь, что берём</h2>
+<div class="grid3" id="ideas"></div>
+<div class="sticky">Отмечено: <span id="cnt">0</span> &nbsp; <span id="list" style="color:#b9b5dd"></span></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const BM={
+apple:["....b...","...b....",".aaaaaa.","aawaaaaa","aaaaaaaa","aaaaaaab",".aaaaab.","..abba.."],
+bucket:["........","a......a","aaaaaaaa","awbbbbaa",".aaaaaa.",".awaaab.","..aaab..","..aaaa.."],
+cake:["........","..w.w.w.",".wwwwww.","wwwwwwww","abababab","aaaaaaaa","aaaaaaab","bbbbbbbb"],
+block:["aaaaaaaa","awwaaaab","awaaaaab","aaaabaab","aaabaaab","aaaaaaab","aaaaaabb","abbbbbbb"],
+sword:["......aw",".....awa","....awa.","b..awa..",".bawa...","..ba....",".b.bb...","b......."],
+pick:[".aaaaa..","a....aa.","......ba",".....b.a","....b..a","...b....","..b.....",".b......"],
+gem:["........","..aaaa..",".awwaaa.","awaaaaab","aaaaaaab",".aaaabb.","..aabb..","...bb..."],
+bed:["........","........","wwaaaaaa","wwaaaaaa","bbbbbbbb","b......b","b......b","........"],
+door:[".aaaaaa.",".awwawa.",".awwawa.",".aaaaaa.",".aaaaba.",".aaaaaa.",".aaaaaa.",".aaaaaa."],
+skull:[".aaaaaa.","aaaaaaaa","abbaabba","abbaabba","aaabbaaa",".aaaaaa.",".ababab.","........"],
+map:["aaaaaaaa","awwbwwwa","awbbwbwa","awwwbbwa","abwwwwwa","awwbbwwa","awwwwwwa","aaaaaaaa"],
+flower:["...a....","..awa...",".aawaa..","..awa...","...a....","...b....","..bb.b..","...bb..."],
+coin:["..aaaa..",".awwaaa.","awaaaaab","awaabaab","aaaabaab","aaaaaaab",".aaaabb.","..bbbb.."],
+heart:[".aa..aa.","aaaaaaaa","awaaaaaa","aaaaaaab",".aaaaab.","..aaab..","...ab...","........"],
+grid:["aa.aa.aa","aa.aa.aa","........","aa.aa.aa","aa.aa.aa","........","aa.aa.aa","aa.aa.aa"],
+teams:[".aa..aa.",".aa..aa.","........","aaa..aaa","aaa..aaa","aaa..aaa","........","........"],
+feed:["a.aaaaaa","........","a.aaaaaa","........","a.aaaaaa","........","a.aaaa..","........"],
+quests:["aaaaaaa.","a.....a.","a.aaa.a.","a.....a.","a.aaa.a.","a.....a.","aaaaaaa.","........"],
+trophy:["aaaaaaaa","a.aaaa.a","a.aaaa.a",".aaaaaa.","..aaaa..","...aa...","..aaaa..",".aaaaaa."],
+stats:["......aa","......aa","...aa.aa","...aa.aa","aa.aa.aa","aa.aa.aa","aa.aa.aa","aa.aa.aa"],
+gear:["...aa...",".aaaaaa.",".aa..aa.","aa....aa","aa....aa",".aa..aa.",".aaaaaa.","...aa..."],
+home:["aaaaaaaa","a......a","a.a..a.a","a......a","a......a","a.a..a.a","a......a","aaaaaaaa"],
+profile:["..aaaa..","..aaaa..","..aaaa..","...aa...",".aaaaaa.","aaaaaaaa","aaaaaaaa","aaaaaaaa"],
+crown:["........","a..aa..a","aa.aa.aa","aaaaaaaa","aaaaaaaa","aaaaaaaa","........","aaaaaaaa"],
+history:["..aaaa..",".a....a.","a..a...a","a..a...a","a..aaa.a","a......a",".a....a.","..aaaa.."],
+sparkle:["...a....","...a....",".a.a.a..","..aaa...","aaaaaaa.","..aaa...",".a.a.a..","...a...."],
+book:["aaaaaaa.","awwwwwab","awbbbwab","awwwwwab","awbbbwab","awwwwwab","aaaaaaab",".bbbbbbb"]};
+function px(name,c1,c2,size){const b=BM[name]||BM.block;let r='';
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++){const ch=b[y][x];if(!ch||ch=='.')continue;r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${ch=='a'?c1:ch=='b'?c2:'#fff'}"/>`}
+ return `<svg class="px" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges">${r}</svg>`}
+const ic=(n,s=16)=>px(n,'currentColor','currentColor',s);
+const coin=(s=14)=>px('coin','#FFC93C','#B97F00',s);
+
+const T={'Красные':'#FF5D5D','Синие':'#4C9BFF','Зелёные':'#4ADE80','Жёлтые':'#FFD84C'};
+const ME='noremac';
+let teams={'Красные':['Ira','Max'],'Синие':['Kot','Lexa'],'Зелёные':['noremac','Sasha'],'Жёлтые':['Dima','Vova']};
+const myTeam=()=>Object.keys(teams).find(t=>teams[t].includes(ME));
+const CELLS=[
+['Ведро лавы','B','Ведро из 3 железа, набрать лаву в пещере или в Незере.','bucket','#cfd3e6','#ff7a1a'],
+['Торт','A','3 ведра молока, 2 сахара, яйцо, 3 пшеницы.','cake','#e8b36b','#c0392b'],
+['Приручить трёх животных','C','Волк (кость), кошка (сырая рыба), попугай (семена).','heart','#ff5d73','#b3263c'],
+['Золотое яблоко','B','8 золотых слитков вокруг яблока.','apple','#ffd84c','#a8741a'],
+['Убить волка','C','Любой волк. Ищи в тайге и лесах.','skull','#e6e6ee','#22223a'],
+['Спавнер разрушен','B','Сломай спавнер в данже или шахте.','block','#3b4a6b','#1b2438'],
+['10 цветов сразу','A','Держи в инвентаре 10 разных цветов одновременно.','flower','#ff8ad1','#3fae5a'],
+['Изумруд','B','Торговля с жителем или руда в горах.','gem','#35d07f','#14804a'],
+['Полная карта','B','Карта, открытая почти целиком.','map','#b8905a','#6e8f4e'],
+['Шерсть 5 цветов','B','Покрась овец или найди цветных. Белая не считается.','block','#ff8ad1','#b34f8e'],
+['Книжная полка','C','6 досок и 3 книги.','block','#b8905a','#6b4a2a'],
+['Стойка брони','B','Поставь стойку и надень на неё хоть одну броню.','door','#b8905a','#6b4a2a'],
+['12 свинозомби','A','Убей 12 зомби-пиглинов в Незере.','skull','#f2a3a3','#4e7a3a'],
+['Обсидиан','C','Вода на источник лавы, ломать алмазной киркой.','block','#3a2d5c','#1a1230'],
+['Поспать в аду','A','Нажми на кровать в Незере. Засчитывается до взрыва.','bed','#d43c3c','#6b4a2a'],
+['6 крашеных стёкол','A','6 разных цветных стёкол в инвентаре.','gem','#6ad1ff','#2b7fb3'],
+['25 коров','A','Убей 25 коров за матч.','skull','#6b4a2a','#f1f1f1'],
+['Слесарь','B','Скрафти 5 разных деревянных дверей или люков.','door','#8a5a2b','#3d2712'],
+['5 разных мобов','B','Убей пять разных видов мобов.','sword','#cfd3e6','#6b4a2a'],
+['Сломать золотой инструмент','B','Доведи любой золотой инструмент до поломки.','pick','#ffd84c','#6b4a2a'],
+['Компас','C','4 железа и редстоун.','coin','#cfd3e6','#d43c3c'],
+['Седло','A','Крафт из 3 кожи и железного слитка или сундуки в постройках.','bed','#b8652b','#6b4a2a'],
+['Шёлковое касание','B','Зачарование на столе или книга у библиотекаря.','map','#7a4bd1','#ffd84c'],
+['6 золотых яблок','A','Съешь 6 золотых яблок за матч.','apple','#ffd84c','#a8741a'],
+['Наковальня','B','3 блока железа и 4 слитка.','block','#6f7385','#3a3d4a']];
+const item=(i,s)=>px(CELLS[i][3],CELLS[i][4],CELLS[i][5],s);
+let own,times,t,coins,feed,bought,newFeed=0,paused=false,capAt=null,ending=false;
+function resetMatch(fresh){S.hintT=fresh?null:{n:'Лагерь',d:340};S.ev=null;capAt=W.time?W.time*60:null;ending=false;own=CELLS.map(()=>[]);times={};bought={};newFeed=0;paused=false;
+ if(fresh){t=0;coins=0;feed=[['00:00','Ведущий','запустил игру «'+presetName()+'»']];return}
+ t=760;coins=330;
+ [0,4,6,10,13,18,22].forEach(i=>own[i].push('Зелёные'));[2,9,16,21,24].forEach(i=>own[i].push('Синие'));[3,15].forEach(i=>own[i].push('Красные'));own[11].push('Жёлтые');
+ Object.assign(times,{0:'03:12',4:'05:40',6:'06:02',10:'07:15',13:'08:30',18:'10:44',22:'11:58'});
+ feed=[['11:58','noremac','закрыл «Шёлковое касание»'],['11:40','Kot','закрыл «Шерсть 5 цветов»'],['10:44','Sasha','закрыл «5 разных мобов»'],['09:10','Lexa','купил «Карта лагеря»'],['08:30','noremac','закрыл «Обсидиан»']]}
+let QUESTS=[['Шахтёр','Добудь 32 железной руды',21,32,60],['Рыбак','Поймай 5 рыб',5,5,30],['Путешественник','Пройди 2000 блоков',1340,2000,40],['Строитель','Поставь 200 блоков',88,200,25]];
+let SHOP=[
+['Подсказка клетки','Помощь',40,3,'Показывает на карте ближайшее место для выбранной клетки.','map','#7a4bd1','#ffd84c'],
+['Набор еды','Помощь',25,5,'16 стейков и 4 золотые морковки.','apple','#e8b36b','#a8741a'],
+['Телепорт к своим','Помощь',80,2,'Переносит к случайному игроку своей команды.','gem','#6ad1ff','#2b7fb3'],
+['Карта лагеря','Разведка',60,2,'Карта с лагерем. Пока она у тебя, на экране метка: точка рядом с лагерем, с разбросом в несколько блоков.','map','#b8905a','#d43c3c'],
+['Карта склада','Разведка',70,2,'Карта со складом. Метка показывает место примерно, сундук придётся поискать.','map','#b8905a','#4c9bff'],
+['Взгляд сверху','Разведка',90,1,'На 10 секунд показывает карту вокруг с высоты.','map','#b8905a','#6e8f4e'],
+['Туман','Пакости',120,1,'Соперники 30 секунд видят только 8 блоков вокруг.','skull','#9aa0b5','#22223a'],
+['Подменить клетку','Пакости',200,1,'Меняет соперникам одну открытую клетку на случайную.','block','#ff5d73','#b3263c']];
+const TITLES=[['Крот','Вскопано блоков','noremac',18420,18420,'',0],['Коллекционер','Закрыто клеток','noremac',96,96,'',0],['Трудяга','Выполнено заданий','noremac',143,143,'',0],
+['Чемпион','Побед','Kot',9,5,'',0],['Турист','Пройдено','Kot',96.4,81.2,' км',0],['Охотник','Убито мобов','Lexa',412,365,'',0],['Богач','Заработано монет','Sasha',6200,4950,'',0],
+['Невезучий','Смертей','Ira',31,12,'',0],['Моряк','Проплыто','Dima',12.1,3.0,' км',0],['Кузнечик','Прыжков','Vova',21400,17800,'',0],['Первооткрыватель','Открыто чанков','Max',3120,2240,'',0],['Альпинист','Поднялся вверх','Sasha',8.4,6.9,' км',0],
+['Ветеран','Сыграй 25 матчей','',25,14,'',1],['Первая победа','Выиграй матч','',1,1,'',1],['Без единой смерти','Выиграй матч, ни разу не умерев','',1,0,'',1]];
+const HOLD={Kot:3,Lexa:5,Sasha:6,Ira:7,Dima:8,Vova:9,Max:10};
+const NICKC=[['Обычный','#F4F1FF','',1],['Золотой','#FFC93C','5 побед',1],['Мятный','#4ADE80','50 закрытых клеток',1],['Небесный','#4CC2FF','100 км пешком',0],['Розовый','#FF8AA0','10 наград в церемониях',0]];
+const WINFX=[['Прыжки','Победители подпрыгивают на пьедестале','',1],['Фейерверк','Над пьедесталом взрывается салют в цвет команды','3 победы',1],['Дождь из монет','Сверху сыплются монеты','10 побед',0],['Молния','В пьедестал бьёт молния, без урона','победа без единой смерти',0]];
+const CELLSND=[['Обычный','Штатный звук опыта','',1],['Колокольчик','Короткий звон','20 закрытых клеток',1],['Фанфары','Три ноты','50 закрытых клеток',1],['Кошка','Мяу','приручи кошку в матче',0]];
+const fnum=v=>v>=1000?String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,' '):String(v);
+const tMine=i=>TITLES[i][6]?TITLES[i][4]>=TITLES[i][3]:TITLES[i][2]==ME;
+function titleOf(p){const i=p==ME?S.title:HOLD[p];return i>=0&&TITLES[i]?TITLES[i][0]:''}
+function nick(p,plain){const t=titleOf(p),c=p==ME?NICKC[S.nickColor][1]:'';return plain?(t?'['+t+'] ':'')+p:`${t?`<span style="color:var(--gold)">[${t}]</span> `:''}<span${c?` style="color:${c}"`:''}>${p}</span>`}
+const COSM=[['Аура пламени','sparkle','#ff7a1a'],['След из нот','sparkle','#4CC2FF'],['Снежинки','sparkle','#ffffff'],['Сердечки','heart','#FF5D73'],['Изумрудная пыль','gem','#35d07f'],['Золотой след','coin','#FFC93C']];
+const STATS=[['noremac','Зелёные',7,'12.4 км',3,410],['Kot','Синие',5,'10.1 км',1,380],['Sasha','Зелёные',4,'9.8 км',2,250],['Lexa','Синие',4,'8.2 км',0,300],['Ira','Красные',3,'7.7 км',4,190],['Dima','Жёлтые',2,'6.0 км',1,140]];
+const AWARDS=[['Первопроходец','noremac','первая клетка матча, 03:12'],['Турист','Kot','прошёл 12.4 км'],['Транжира','Lexa','потратил 380 монет'],['Невезучий','Ira','4 смерти за матч'],['Решающий ход','Sasha','закрыл клетку, которая дала линию'],['Домосед','Dima','не ушёл дальше 300 блоков от старта']];
+
+/* правила игры (сборка) */
+const PRESETS={
+classic:{n:'Классика',d:'Первая линия побеждает. Лучший выбор для первого раза.',set:{mode:'standard',goal:'lines',goalN:1,time:0,diff:'normal',pvp:false,mods:{quests:true,shop:true,chaos:false,events:true,rewards:true}}},
+lockout:{n:'Захват',d:'Клетка достаётся первой команде. Кто больше захватит, тот и победил.',set:{mode:'lockout',goal:'items',goalN:13,time:30,diff:'normal',pvp:false,mods:{quests:true,shop:true,chaos:true,events:true,rewards:true}}},
+blitz:{n:'Блиц 15 минут',d:'Простые клетки и таймер. Кто больше закроет за 15 минут.',set:{mode:'standard',goal:'items',goalN:25,time:15,diff:'easy',pvp:false,mods:{quests:false,shop:true,chaos:false,events:false,rewards:true}}},
+hidden:{n:'Вслепую',d:'Клетки скрыты, пока кто-то их не найдёт.',set:{mode:'hidden',goal:'lines',goalN:1,time:45,diff:'normal',pvp:false,mods:{quests:true,shop:true,chaos:false,events:true,rewards:true}}},
+chaos:{n:'Переполох',d:'Захват, пакости, случайные ивенты и PvP. Для тех, кто уже играл.',set:{mode:'lockout',goal:'lines',goalN:2,time:40,diff:'hard',pvp:true,mods:{quests:true,shop:true,chaos:true,events:true,rewards:true}}}};
+let W={preset:'classic',custom:false,step:0,teams:4,shuffle:true,keep:true,elytra:false,night:false,recipes:true,kit:'none',kitItems:[],kitTo:'player',kitRespawn:false,kitEdit:false,qEdit:false,evEdit:false,mark:5,endWhen:'first',questMode:'shared'};
+function applyPreset(id){const p=PRESETS[id];Object.assign(W,JSON.parse(JSON.stringify(p.set)),{preset:id,custom:false})}
+applyPreset('classic');
+const MODE={standard:'Обычный',lockout:'Захват',inventory:'Держать в инвентаре',hidden:'Вслепую',consume:'Предмет сгорает'};
+const MODEX={standard:'Клетку может закрыть каждая команда.',lockout:'Клетка достаётся только первой команде.',inventory:'Клетка твоя, пока предмет лежит в инвентаре.',hidden:'Клетки скрыты, пока их не найдут.',consume:'Предмет исчезает, когда клетка закрыта.'};
+const DIFF={easy:'Лёгкая',normal:'Обычная',hard:'Сложная'};
+const presetName=()=>W.custom?'Своя игра (из «'+PRESETS[W.preset].n+'»)':PRESETS[W.preset].n;
+function goalText(){const n=W.goalN;if(W.goal=='full')return 'закрыть всю карточку';if(W.goal=='lines')return 'закрыть '+n+' '+(n==1?'линию':'линии');return 'закрыть '+n+' '+(n%10==1&&n!=11?'клетку':(n%10>=2&&n%10<=4&&(n<10||n>20))?'клетки':'клеток')}
+function ruleSentence(){return MODEX[W.mode]+' Побеждает команда, которая первой сумеет '+goalText()+'.'+(W.time?' Лимит '+W.time+' минут.':' Без лимита времени.')}
+function ruleChips(){const c=['Режим: '+MODE[W.mode],'Цель: '+goalText(),W.time?W.time+' минут':'Без таймера','Сложность: '+DIFF[W.diff]];
+ if(W.pvp)c.push('PvP');if(W.kitItems.length)c.push('Набор: '+W.kitItems.length+' предм.');if(W.mods.quests)c.push('Задания');if(W.mods.shop)c.push('Магазин');if(W.mods.chaos)c.push('Пакости');if(W.mods.events)c.push('Ивенты раз в '+EV.interval+' мин');
+ return c.map(x=>`<span class="chip st">${x}</span>`).join('')}
+function warnings(){const w=[];if(W.mode=='lockout'&&W.goal=='lines')w.push(['В «Захвате» с целью «Линии» игра может зайти в тупик.','Цель: 13 клеток',"W.goal='items';W.goalN=13;W.custom=true;render()"]);
+ if(W.mods.chaos&&!W.mods.shop)w.push(['Пакости продаются в магазине, а он выключен.','Включить магазин',"W.mods.shop=true;W.custom=true;render()"]);return w}
+
+/* состояние */
+let S={ctx:'lobby',host:true,open:true,sec:{lobby:'table',match:'card',after:'results'},sel:7,filter:'all',ready:false,shopCat:'Помощь',shopSel:0,qSel:0,statSel:0,hSel:0,
+ mom:{capture:true,rival:false,near:true,event:true},hud:false,accent:'gold',lang:'ru',equip:0,client:'mod',pTab:'title',tSel:0,title:0,nickColor:1,ncSel:1,winFx:0,wSel:0,cellSnd:0,sSel:0,gSel:21,gTab:'all',kSel:0,kCat:'Все',hudW:{},hudEdit:false,ev:null,hintT:{n:'Ближайшая деревня',d:340}};
+const CTXN={lobby:['ЛОББИ','#4CC2FF'],match:['ИДЁТ МАТЧ','#4ADE80'],after:['МАТЧ ОКОНЧЕН','#FFC93C']};
+const SECT={lobby:[['table','Стол','home'],['profile','Профиль','profile'],['collection','Персонализация','sparkle'],['history','История','history']],
+ match:[['card','Карточка','grid'],['teams','Команды','teams'],['feed','Лента','feed'],['quests','Задания','quests'],['shop','Магазин','coin']],
+ after:[['results','Итоги','trophy'],['awards','Награды','sparkle'],['map','Карта','map'],['stats','Статистика','stats'],['feed','Хроника','feed']]};
+const cur=()=>S.sec[S.ctx];
+function allSecs(){const a=[...SECT[S.ctx],['guide','Справочник','book'],['settings','Настройки','gear']];if(S.host)a.push(['host','Пульт ведущего','crown']);return a}
+function toast(m,bad){if(VAN()){vAction(m);return}const e=$('toast');e.textContent=m;e.className='toast show'+(bad?' bad':'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast',1900)}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const score=tm=>own.filter(o=>o.includes(tm)).length;
+function LINES(){const L=[];for(let r=0;r<5;r++){L.push([0,1,2,3,4].map(c=>r*5+c));L.push([0,1,2,3,4].map(c=>c*5+r))}L.push([0,6,12,18,24],[4,8,12,16,20]);return L}
+function lineNeed(tm){let best=5;for(const l of LINES()){if(W.mode=='lockout'&&l.some(i=>own[i].length&&!own[i].includes(tm)))continue;best=Math.min(best,l.filter(i=>!own[i].includes(tm)).length)}return best}
+function nearSet(tm){const s=new Set();for(const l of LINES()){if(W.mode=='lockout'&&l.some(i=>own[i].length&&!own[i].includes(tm)))continue;const o=l.filter(i=>!own[i].includes(tm));if(o.length<=2)o.forEach(i=>s.add(i))}return s}
+const leader=()=>Object.keys(T).map(n=>[n,score(n)]).sort((a,b)=>b[1]-a[1]);
+const plural=n=>n==1?'клетка':(n>=2&&n<=4)?'клетки':'клеток';
+const head=(n,tm)=>`<span class="head" style="background:${T[tm]||'#999'}">${n[0].toUpperCase()}</span>`;
+const teamOf=p=>Object.keys(teams).find(x=>teams[x].includes(p));
+
+function setCtx(c,quiet){S.ctx=c;if(c=='match'&&!quiet)resetMatch(false);if(c=='after'&&!own.some(o=>o.length))resetMatch(false);
+ document.querySelectorAll('.cb[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c==c));
+ document.querySelectorAll('#where tr[data-c]').forEach(r=>r.classList.toggle('cur',r.dataset.c==c));
+ if(!quiet)openWin();render()}
+function setRole(h){S.host=h;document.querySelectorAll('.cb[data-r]').forEach(b=>b.classList.toggle('on',(b.dataset.r=='1')==h));if(!h&&cur()=='host')S.sec[S.ctx]=SECT[S.ctx][0][0];render();toast(h?'Ты ведущий: появился «Пульт»':'Ты игрок: пульта нет')}
+function go(k){S.sec[S.ctx]=k;if(k=='feed')newFeed=0;$('q').value='';render()}
+function openWin(){S.open=true;$('shade').classList.add('on');if(VAN()){$('win').classList.add('hide');$('vwin').classList.add('on');vShow(vMenu)}else{$('vwin').classList.remove('on');$('win').classList.remove('hide')}hud()}
+function closeWin(){S.open=false;$('win').classList.add('hide');$('vwin').classList.remove('on');$('shade').classList.remove('on');hud()}
+function hud(){$('hintkey').innerHTML=VAN()?'<b>G</b> меню (штатная клавиша «Быстрые действия»)':'<b>B</b> меню'+(S.ctx=='match'?' · зажми <b>B</b> карточка':'');$('hintkey').style.display=S.open?'none':'';
+ const H=S.hudW,vm=VAN()&&S.ctx=='match',vs=$('vside');vs.classList.toggle('on',vm&&H.score.on);
+ vs.innerHTML=`<div class="h">БИНГО</div><div><span style="color:#4CC2FF">${capAt!=null?'Осталось':'Время'}</span><span style="color:#4CC2FF">${clock()}</span></div>`+leader().map(([n,s])=>`<div><span style="color:${T[n]}">${n}</span><span>${s}</span></div>`).join('');const va=$('vaction');if(!va._busy)va.textContent=vIdle();
+ const vt=$('vtime');vt.classList.toggle('on',vm&&H.time.on);vt.innerHTML=`${capAt!=null?'Осталось '+clock():'Идёт '+clock()} · цель: ${goalText()}<u><i style="width:${capAt!=null?Math.max(0,Math.min(100,(capAt-t)/capAt*100)):100}%"></i></u>`;
+ const vmp=$('vmap');vmp.classList.toggle('on',vm&&H.card.on&&!S.open);vmp.innerHTML=`<div>${own.map(o=>`<i style="${o.length?'background:'+T[o.includes(myTeam())?myTeam():o[0]]:''}"></i>`).join('')}</div><small>карточка в руке</small>`;
+ renderHud();
+ const h=$('hudcard');h.classList.toggle('on',S.hud&&S.ctx=='match'&&!S.open&&!VAN());h.innerHTML=own.map(o=>`<i style="${o.length?'background:'+T[o[0]]:''}"></i>`).join('')}
+
+function render(){const secs=allSecs();if(!secs.find(s=>s[0]==cur()))S.sec[S.ctx]=secs[0][0];
+ $('brand').innerHTML=ic('grid',16)+'<span>BINGO NIGHT</span>';
+ const mk=(s,i)=>`<button class="nav ${s[0]==cur()?'on':''}" onclick="go('${s[0]}')">${ic(s[2],16)}<span>${s[1]}</span>${s[0]=='feed'&&newFeed?`<span class="badge">${newFeed}</span>`:(i<5?`<kbd>${i+1}</kbd>`:'')}</button>`;
+ $('navs').innerHTML=SECT[S.ctx].map(mk).join('');
+ $('navs2').innerHTML=secs.slice(SECT[S.ctx].length).map(s=>mk(s,9)).join('');
+ const p=CTXN[S.ctx];$('phase').textContent=p[0];$('phase').style.background=p[1];$('phase').style.color='#12102A';
+ $('crumb').innerHTML='<b>'+secs.find(s=>s[0]==cur())[1]+'</b>';
+ $('coins').innerHTML=S.ctx=='match'?coin()+coins:'';$('footr').textContent=S.host?'Ты ведущий':'Ты игрок';
+ const k=cur()=='host'?'host_'+S.ctx:cur();(V[k]||V.table)($('q').value.toLowerCase());hud();if(VAN()&&S.open&&vCur)vCur()}
+
+function cellHtml(i,q,near,small){const mt=myTeam(),o=own[i],mine=o.includes(mt);let dim=false;
+ if(!small){if(S.filter=='open'&&mine)dim=true;if(S.filter=='opp'&&!(o.length&&!mine))dim=true;if(S.filter=='near'&&!near.has(i))dim=true;if(q&&!CELLS[i][0].toLowerCase().includes(q))dim=true}
+ const hid=W.mode=='hidden'&&!o.length&&S.ctx!='after';
+ return `<button class="cell ${mine?'mine':''} ${!small&&S.sel==i?'sel':''} ${dim?'dim':''} ${hid?'hid':''}" style="--tc:${T[mt]}" ${small?'':`onclick="S.sel=${i};render()"`} title="${hid?'Скрыта':CELLS[i][0]}">${item(i,small?28:34)}${small?'':`<span class="tier">${CELLS[i][1]}</span>`}<span class="pips">${o.map(x=>`<i style="background:${T[x]}"></i>`).join('')}</span>${!small&&mine&&times[i]?`<span class="tm">${times[i]}</span>`:''}</button>`}
+function rulesBox(){return `<div class="rules"><div class="rt">${ic('grid',14)} Игра: ${presetName()}</div><p class="big">${ruleSentence()}</p><div class="chips">${ruleChips()}</div></div>`}
+
+const V={
+table(){const all=Object.values(teams).flat(),rdy=4+(S.ready?1:0);
+ $('strip').innerHTML=`<div class="kpi"><small>За столом</small><b>${all.length} игроков</b></div><div class="kpi"><small>Готовы</small><b>${rdy} из ${all.length}</b></div><div class="kpi"><small>Ведущий</small><b>noremac</b></div>`;
+ $('content').innerHTML=rulesBox()+`<h4>Команды · нажми, чтобы сесть</h4><div class="teams4">${Object.keys(teams).map(tm=>{const me=tm==myTeam();return `<div class="tcol ${me?'me':''}" style="--tc:${T[tm]}"><div class="tn">${tm}</div>${teams[tm].map(p=>`<div class="pl">${head(p,tm)}${nick(p)}</div>`).join('')}<button class="btn sm" ${me?'disabled':''} onclick="join('${tm}')">${me?'Ты здесь':'Сесть сюда'}</button></div>`}).join('')}</div>`;
+ $('detail').innerHTML=`<h3>${head(ME,myTeam())}${ME}</h3><p>Команда <b style="color:${T[myTeam()]}">${myTeam()}</b></p>
+ <button class="btn ${S.ready?'':'pri'} wide" onclick="S.ready=!S.ready;render()">${S.ready?'✓ Готов. Отменить':'Я готов'}</button>
+ ${S.host?`<h4>Ты ведущий</h4><button class="btn wide" onclick="go('host')">${ic('crown',14)} Собрать игру</button><button class="btn go wide" onclick="startGame()">СТАРТ</button><p>Можно стартовать, не дожидаясь всех.</p>`:`<p>Игру запускает ведущий <b>noremac</b>. Когда все готовы, старт начнётся сам.</p>`}`;
+ $('hint').textContent='Правила этой игры видят все · B или Esc закрыть'},
+profile(){$('strip').innerHTML=`<div class="kpi"><small>Матчей</small><b>14</b></div><div class="kpi"><small>Побед</small><b>5</b></div><div class="kpi"><small>Клеток закрыто</small><b>96</b></div><div class="kpi"><small>Любимая клетка</small><b>Обсидиан</b></div>`;
+ const rows=[[13,9,8],[0,7,5],[7,6,2],[14,5,0],[21,4,1]];
+ $('content').innerHTML=`<h4>Твои клетки за всё время</h4><table><thead><tr><th>Клетка</th><th>Попадалась</th><th>Закрыл</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${item(r[0],16)} ${CELLS[r[0]][0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="width:110px"><div class="bar"><div style="width:${r[2]/r[1]*100}%"></div></div></td></tr>`).join('')}</tbody></table>`;
+ $('detail').innerHTML=`<h3>${head(ME,myTeam())}${ME}</h3><p>Лучшее время победы <b>18:42</b></p><p>Серия побед <b>2</b></p><p>Ни разу не закрыл: <b>Поспать в аду</b>. Попадалась 5 раз.</p>`;
+ $('hint').textContent='Личная статистика копится от матча к матчу'},
+collection(){const tabs=[['title','Титул'],['aura','Эффект'],['color','Цвет ника'],['win','Победа'],['sound','Звук клетки']];
+ const chips=`<div class="chips" style="margin-bottom:8px">${tabs.map(([k,n])=>`<button class="chip ${S.pTab==k?'on':''}" onclick="S.pTab='${k}';render()">${n}</button>`).join('')}</div>`;
+ const seen=`<h4>Как тебя видят</h4><div class="seen"><div><small>в чате</small>&lt;${nick(ME)}&gt; всем привет</div><div><small>в списке игроков (Tab)</small>${head(ME,myTeam())}${nick(ME)}</div><div><small>над головой</small><span class="ovh">${nick(ME)}</span></div></div>`;
+ const kp=`<div class="kpi"><small>Титул</small><b>${S.title>=0?TITLES[S.title][0]:'не надет'}</b></div><div class="kpi"><small>Эффект</small><b>${COSM[S.equip][0]}</b></div><div class="kpi"><small>Цвет ника</small><b style="color:${NICKC[S.nickColor][1]}">${NICKC[S.nickColor][0]}</b></div>`;
+ $('hint').textContent='Всё это только для красоты и на игру не влияет · титул можно снять';
+ if(S.pTab=='title'){const mine=TITLES.map((x,i)=>i).filter(tMine);
+  $('strip').innerHTML=kp+`<div class="kpi"><small>Твоих титулов</small><b>${mine.length} из ${TITLES.length}</b></div>`;
+  const tile=i=>{const x=TITLES[i],m=tMine(i);return `<button class="tile ${S.tSel==i?'sel':''} ${m?'':'lock'}" onclick="S.tSel=${i};render()"><div class="icb" style="color:var(--gold)">${ic(x[6]?'quests':'crown',20)}</div><div><b>${x[0]}</b><span>${S.title==i?'надет':m?(x[6]?'получен':'ты топ-1'):x[6]?x[1]:'у '+x[2]}</span></div></button>`};
+  $('content').innerHTML=chips+`<h4>Переходящие: у лучшего за все матчи</h4><div class="tiles">${TITLES.map((x,i)=>x[6]?'':tile(i)).join('')}</div><h4>Навсегда: за достижение</h4><div class="tiles">${TITLES.map((x,i)=>x[6]?tile(i):'').join('')}</div>`;
+  const i=S.tSel,x=TITLES[i],m=tMine(i),pct=Math.min(100,x[4]/x[3]*100);
+  $('detail').innerHTML=`<h3><span style="color:var(--gold)">[${x[0]}]</span></h3><p>${x[6]?x[1]+'. Этот титул остаётся навсегда.':x[1]+' за все матчи. Титул у того, кто на первом месте, и переходит, если тебя обгонят.'}</p>`
+   +(x[6]?`<p>У тебя <b>${fnum(x[4])}</b> из <b>${fnum(x[3])}</b></p>`:m?`<p>Ты первый: <b>${fnum(x[4])}${x[5]}</b></p>`:`<p>Сейчас у <b>${x[2]}</b>: ${fnum(x[3])}${x[5]}<br>У тебя: <b>${fnum(x[4])}${x[5]}</b>, не хватает ${fnum(Math.round((x[3]-x[4])*10)/10)}${x[5]}</p>`)
+   +`<div class="bar" style="margin:6px 0 10px"><div style="width:${pct}%"></div></div>`
+   +(m?(S.title==i?`<button class="btn wide" onclick="S.title=-1;render();toast('Титул снят')">Снять</button>`:`<button class="btn pri wide" onclick="S.title=${i};render();toast('Теперь ты [${x[0]}]')">Надеть</button>`):`<button class="btn wide" disabled>${x[6]?'Ещё не получен':'Титул у другого игрока'}</button>`)+seen;return}
+ const list=(arr,selK,eqK,what)=>{$('strip').innerHTML=kp;
+  $('content').innerHTML=chips+`<div class="tiles">${arr.map((c,i)=>`<button class="tile ${S[selK]==i?'sel':''} ${c[3]?'':'lock'}" onclick="S.${selK}=${i};render()"><div class="icb" style="color:${what=='color'?c[1]:'var(--gold)'}">${what=='color'?'<b style="font-size:16px">A</b>':ic(what=='win'?'crown':'sparkle',20)}</div><div><b>${c[0]}</b><span>${S[eqK]==i?'выбрано':c[3]?'открыто':'за: '+c[2]}</span></div></button>`).join('')}</div>`;
+  const i=S[selK],c=arr[i];
+  $('detail').innerHTML=`<h3${what=='color'?` style="color:${c[1]}"`:''}>${c[0]}</h3><p>${what=='color'?'Цвет твоего ника в чате, в списке игроков и над головой.':c[1]}</p>${c[2]?`<p>Открывается за: <b>${c[2]}</b></p>`:''}`+(c[3]?`<button class="btn pri wide" ${S[eqK]==i?'disabled':''} onclick="S.${eqK}=${i};render();toast('Выбрано: ${c[0]}')">${S[eqK]==i?'Уже выбрано':'Выбрать'}</button>`:`<button class="btn wide" disabled>Ещё не открыто</button>`)+(what=='color'?seen:'')};
+ if(S.pTab=='color')return list(NICKC,'ncSel','nickColor','color');
+ if(S.pTab=='win')return list(WINFX,'wSel','winFx','win');
+ if(S.pTab=='sound')return list(CELLSND,'sSel','cellSnd','sound');
+ $('strip').innerHTML=kp;
+ $('content').innerHTML=chips+`<div class="tiles">${COSM.map((c,i)=>`<button class="tile ${S.cSel==i?'sel':''} ${i>2?'lock':''}" onclick="S.cSel=${i};render()"><div class="icb">${px(c[1],c[2],c[2],24)}</div><div><b>${c[0]}</b><span>${i==S.equip?'надето':i>2?'не открыто':'открыто'}</span></div></button>`).join('')}</div>`;
+ const i=S.cSel||0,c=COSM[i];
+ $('detail').innerHTML=`<h3>${c[0]}</h3><p>Украшение, которое видят все игроки. На игру не влияет.</p>${i>2?'<p>Открывается за монеты, которые остались после матча.</p><button class="btn wide" disabled>Нужно 300 монет</button>':`<button class="btn pri wide" ${i==S.equip?'disabled':''} onclick="S.equip=${i};render();toast('Надето')">${i==S.equip?'Уже надето':'Надеть'}</button>`}`;
+},
+history(){const H=[['10.12','Захват','Синие','25:40',7],['09.12','Классика','Зелёные','31:12',9],['08.12','Блиц 15 минут','Жёлтые','15:00',4],['06.12','Классика','Зелёные','28:50',8]];
+ $('strip').innerHTML=`<div class="kpi"><small>Сохранено матчей</small><b>14</b></div>`;
+ $('content').innerHTML=`<table><thead><tr><th>Дата</th><th>Игра</th><th>Победитель</th><th>Длился</th><th>Твои клетки</th></tr></thead><tbody>${H.map((h,i)=>`<tr class="${S.hSel==i?'sel':''}" onclick="S.hSel=${i};render()"><td>${h[0]}</td><td>${h[1]}</td><td><span class="dot" style="background:${T[h[2]]}"></span>${h[2]}</td><td>${h[3]}</td><td>${h[4]}</td></tr>`).join('')}</tbody></table>`;
+ const h=H[S.hSel];$('detail').innerHTML=`<h3>Матч ${h[0]}</h3><p>${h[1]} · победили <b>${h[2]}</b> за <b>${h[3]}</b></p><button class="btn pri wide" onclick="toast('Открыты итоги этого матча: награды, карта, хроника')">Открыть итоги</button>${S.host?`<button class="btn wide" onclick="toast('Правила этого матча загружены в сборку')">Сыграть с теми же правилами</button>`:''}`;
+ $('hint').textContent='Любой прошлый матч открывается целиком'},
+card(q){const mt=myTeam(),L=leader(),need=lineNeed(mt),near=nearSet(mt);
+ $('strip').innerHTML=`<div class="kpi"><small>${capAt!=null?'Осталось':'Время'}</small><b id="tm">${clock()}</b></div><div class="kpi"><small>Ваши клетки</small><b style="color:${T[mt]}">${score(mt)} / 25</b></div><div class="kpi"><small>Впереди</small><b><span class="dot" style="background:${T[L[0][0]]}"></span>${L[0][0]} · ${L[0][1]}</b></div><div class="kpi"><small>Цель</small><b>${W.goal=='lines'?(need==0?'Линия есть':'до линии '+need):score(mt)+' из '+(W.goal=='full'?25:W.goalN)}</b></div>`;
+ const fl=[['all','Все'],['open','Не закрыты нами'],['near','Почти линия'],['opp','У соперников']];
+ $('content').innerHTML=`<div class="chips" style="margin-bottom:8px">${fl.map(([k,n])=>`<button class="chip ${S.filter==k?'on':''}" onclick="S.filter='${k}';render()">${n}</button>`).join('')}</div><div class="cardg">${CELLS.map((c,i)=>cellHtml(i,q,near)).join('')}</div>`;
+ const i=S.sel,c=CELLS[i],o=own[i],mine=o.includes(mt),hid=W.mode=='hidden'&&!o.length;
+ $('detail').innerHTML=hid?`<h3>Скрытая клетка</h3><p>В режиме «Вслепую» клетка откроется, когда кто-то найдёт её предмет.</p><button class="btn pri wide" onclick="closeCell()">Найти и закрыть (демо)</button>`:
+ `<h3>${item(i,22)} ${c[0]}</h3><p>${mine?`<b style="color:${T[mt]}">Закрыта вами${times[i]?' в '+times[i]:''}</b>`:o.length?`Закрыли: ${o.map(x=>`<b style="color:${T[x]}">${x}</b>`).join(', ')}`:'<b>Ещё никто не закрыл</b>'} · сложность ${c[1]}</p>
+ <p><b>Как сделать</b><br>${c[2]}</p><div class="row"><button class="btn sm" onclick="openGuide(${i})">Где достать (R)</button></div>
+ ${S.ctx=='match'&&!mine?(W.mode=='lockout'&&o.length?'<p>В «Захвате» эту клетку уже не взять.</p>':`<button class="btn pri wide" onclick="closeCell()">Закрыть клетку (демо)</button>`):''}
+ ${near.has(i)&&!mine?'<p style="color:var(--gold)">Эта клетка приближает линию.</p>':''}`;
+ $('hint').textContent='Стрелки клетка · Enter закрыть (демо) · 1-5 разделы · квадратики внизу клетки это команды'},
+teams(){const L=leader();$('strip').innerHTML=L.map(([n,s])=>`<div class="kpi"><small><span class="dot" style="background:${T[n]}"></span>${n}</small><b>${s}</b></div>`).join('');
+ const sel=S.team||L[0][0];
+ $('content').innerHTML=`<table><thead><tr><th>#</th><th>Команда</th><th>Игроки</th><th>Клетки</th><th></th></tr></thead><tbody>${L.map(([n,s],i)=>`<tr class="${sel==n?'sel':''}" onclick="S.team='${n}';render()"><td>${i+1}</td><td><span class="dot" style="background:${T[n]}"></span>${n}</td><td>${teams[n].join(', ')}</td><td>${s}</td><td style="width:110px"><div class="bar"><div style="width:${s*4}%;background:${T[n]}"></div></div></td></tr>`).join('')}</tbody></table>`;
+ $('detail').innerHTML=`<h3><span class="dot" style="background:${T[sel]}"></span>${sel}</h3><p>Клеток <b>${score(sel)}</b> · до линии <b>${lineNeed(sel)}</b></p>${teams[sel].map(p=>`<p>${head(p,sel)}<b>${p}</b></p>`).join('')}${sel==myTeam()?`<button class="btn wide" onclick="toast('Союзники отмечены на экране')">Показать союзников</button>`:''}`;
+ $('hint').textContent='Клик по команде · подробности справа'},
+feed(){$('strip').innerHTML=`<div class="kpi"><small>Событий</small><b>${feed.length}</b></div><div class="kpi"><small>Последнее</small><b>${feed[0][0]}</b></div>`;
+ $('content').innerHTML=`<div class="feed">${feed.map(f=>`<div class="${f.n?'new':''}"><time>${f[0]}</time>${teamOf(f[1])?head(f[1],teamOf(f[1])):''}<b>${f[1]}</b><span style="color:var(--mut)">${f[2]}</span></div>`).join('')}</div>`;
+ feed.forEach(f=>delete f.n);
+ $('detail').innerHTML=S.ctx=='after'?'<h3>Хроника матча</h3><p>Весь матч по минутам: кто что закрыл, купил и какие были ивенты.</p>':'<h3>Лента</h3><p>Что происходит прямо сейчас. Пока меню закрыто, новые события копятся счётчиком на разделе.</p>';
+ $('hint').textContent='Новые события сверху'},
+quests(){if(!W.mods.quests){off('Задания','Ведущий выключил задания для этой игры.');return}
+ const done=QUESTS.filter(x=>x[2]>=x[3]).length;
+ $('strip').innerHTML=`<div class="kpi"><small>Выполнено</small><b>${done} из ${QUESTS.length}</b></div><div class="kpi"><small>Ждёт награда</small><b style="color:var(--gold)">${QUESTS.filter(x=>x[2]>=x[3]&&!x.got).reduce((a,x)=>a+x[4],0)} монет</b></div>`;
+ const qc=[...new Set(QUESTS.map(x=>x[5]))];
+ $('content').innerHTML=`<div class="chips" style="margin-bottom:8px"><button class="chip ${S.qCat?'':'on'}" onclick="S.qCat='';render()">Все</button>${qc.map(k=>`<button class="chip ${S.qCat==k?'on':''}" onclick="S.qCat='${k}';render()">${QC[k]}</button>`).join('')}</div>`+QUESTS.map((x,i)=>S.qCat&&S.qCat!=x[5]?'':`<button class="tile ${S.qSel==i?'sel':''}" style="margin-bottom:6px" onclick="S.qSel=${i};render()"><div class="icb">${ic('quests',20)}</div><div style="flex:1"><b>${x[0]}${x.got?' · получено':''}</b><span>${x[1]} · ${QD[x[6]]}</span><div class="bar"><div style="width:${Math.min(100,x[2]/x[3]*100)}%"></div></div></div><span class="g">${x[2]}/${x[3]}</span></button>`).join('');
+ const i=S.qSel,x=QUESTS[i];
+ $('detail').innerHTML=`<h3>${x[0]}</h3><p>${x[1]}</p><p>Награда ${coin()} <b style="color:var(--gold)">${x[4]}</b></p><p>Задания не влияют на победу. Это способ заработать монеты для магазина.</p>${x[2]>=x[3]&&!x.got?`<button class="btn pri wide" onclick="claim(${i})">Забрать ${x[4]} монет</button>`:x.got?'<p style="color:var(--mint)">Награда получена</p>':`<button class="btn wide" onclick="QUESTS[${i}][2]=Math.min(QUESTS[${i}][3],QUESTS[${i}][2]+Math.ceil(QUESTS[${i}][3]/4));render()">Продвинуть (демо)</button>`}`;
+ $('hint').textContent='Задания дают монеты · монеты тратятся в магазине'},
+shop(q){if(!W.mods.shop){off('Магазин','Ведущий выключил магазин для этой игры.');return}
+ const cats=['Помощь','Разведка','Пакости'];
+ $('strip').innerHTML=`<div class="chips">${cats.map(c=>{const dis=c=='Пакости'&&!W.mods.chaos;return `<button class="chip ${S.shopCat==c?'on':''} ${dis?'off':''}" onclick="${dis?"toast('Пакости выключены ведущим',1)":`S.shopCat='${c}';S.shopSel=SHOP.findIndex(x=>x[1]=='${c}');render()`}">${c}${dis?' · выкл':''}</button>`}).join('')}</div><span style="margin-left:auto;color:var(--mut);font-size:11px">Монеты дают за клетки и задания</span>`;
+ $('content').innerHTML=`<div class="tiles">${SHOP.map((x,i)=>{const show=q?x[0].toLowerCase().includes(q):x[1]==S.shopCat;const lock=x[2]>coins||(bought[i]||0)>=x[3];
+  return `<button class="tile ${show?'':'off'} ${lock?'lock':''} ${S.shopSel==i?'sel':''}" onclick="S.shopSel=${i};render()"><div class="icb">${px(x[5],x[6],x[7],24)}</div><div><b>${x[0]}</b><span class="g">${x[2]} монет</span></div></button>`}).join('')}</div>`;
+ const i=S.shopSel,x=SHOP[i],b=bought[i]||0;let why='';if(b>=x[3])why='Лимит за матч исчерпан';else if(x[2]>coins)why='Не хватает '+(x[2]-coins)+' монет';
+ $('detail').innerHTML=`<h3>${px(x[5],x[6],x[7],22)} ${x[0]}</h3><p>${x[4]}</p><p>Цена ${coin()} <b style="color:var(--gold)">${x[2]}</b> · останется <b>${Math.max(0,coins-x[2])}</b></p><p>Куплено ${b} из ${x[3]} за матч</p><button class="btn pri wide" ${why?'disabled':''} onclick="buy(${i})">Купить за ${x[2]}</button><div class="errtxt" style="margin-top:5px">${why}</div>`;
+ $('hint').textContent='Стрелки товар · Enter купить · Tab следующий раздел'},
+results(){const L=leader(),mt=myTeam(),place=L.findIndex(x=>x[0]==mt)+1;
+ $('strip').innerHTML=`<div class="kpi"><small>Победитель</small><b style="color:${T[L[0][0]]}">${L[0][0]}</b></div><div class="kpi"><small>Игра</small><b>${PRESETS[W.preset].n}</b></div><div class="kpi"><small>Длился</small><b>${fmt(t)}</b></div><div class="kpi"><small>Ваше место</small><b>${place}</b></div>`;
+ const near=new Set();
+ $('content').innerHTML=`<div style="display:grid;grid-template-columns:1fr 210px;gap:12px"><div>${L.map(([n,s],i)=>`<div class="pod" style="--tc:${T[n]};animation:none"><b>${i+1}</b><div class="pl">${n}<small>${teams[n].join(', ')}</small></div><span>${s} кл.</span><span class="cn">${[150,100,50,0][i]?'+'+[150,100,50,0][i]:''}</span></div>`).join('')}</div><div><div class="cardg" style="gap:3px">${CELLS.map((c,i)=>cellHtml(i,'',near,true)).join('')}</div></div></div>`;
+ $('detail').innerHTML=`<h3>Итоги матча</h3><p>Ты закрыл <b>${STATS[0][2]}</b> клеток и получил награду <b>«Первопроходец»</b>.</p><button class="btn pri wide" onclick="toast('Картинка с итогами сохранена в папку скриншотов')">Сохранить картинку</button><button class="btn wide" onclick="ceremony()">Повторить церемонию</button>
+ ${S.host?`<h4>Ты ведущий</h4><button class="btn go wide" onclick="again()">ЕЩЁ РАЗ</button><button class="btn pri wide" onclick="askExtend()">Продолжить матч</button><button class="btn wide" onclick="setCtx('lobby');go('host')">Изменить правила</button>`:`<button class="btn wide" onclick="S.ready=!S.ready;render()">${S.ready?'✓ Готов к следующей':'Готов к следующей'}</button>`}`;
+ $('hint').textContent='Итоги сохраняются в Историю'},
+awards(){$('strip').innerHTML=`<div class="kpi"><small>Наград за матч</small><b>${AWARDS.length}</b></div>`;
+ $('content').innerHTML=`<div class="tiles two">${AWARDS.map((a,i)=>`<button class="tile ${S.aSel==i?'sel':''}" onclick="S.aSel=${i};render()"><div class="icb" style="color:var(--gold)">${ic('trophy',22)}</div><div><b>${a[0]}</b><span>${a[1]} · ${a[2]}</span></div></button>`).join('')}</div>`;
+ const a=AWARDS[S.aSel||0];$('detail').innerHTML=`<h3>${a[0]}</h3><p>${head(a[1],teamOf(a[1]))}<b>${a[1]}</b></p><p>${a[2]}</p><p>Награды шуточные и раздаются всем, а не только победителям. Так у каждого есть свой момент в конце матча.</p>`;
+ $('hint').textContent='Награды придумывает мод по статистике матча'},
+map(){$('strip').innerHTML=`<div class="chips">${Object.keys(T).map(n=>`<span class="chip st"><span class="dot" style="background:${T[n]}"></span>${n}</span>`).join('')}</div>`;
+ let r=7,rects='';const rnd=()=>(r=(r*1103515245+12345)%2147483648)/2147483648;
+ for(let y=0;y<13;y++)for(let x=0;x<21;x++){const v=rnd();rects+=`<rect x="${x*20}" y="${y*20}" width="20" height="20" fill="${v<.12?'#2b6cb0':v<.3?'#2f7a3a':v<.5?'#3a8f45':v<.58?'#c9b26b':'#34843f'}"/>`}
+ const paths=[['Зелёные','210,130 180,110 150,120 120,80 90,90 60,50 100,30'],['Синие','210,130 240,150 280,140 320,170 360,150 390,190'],['Красные','210,130 200,170 170,200 130,210 100,240'],['Жёлтые','210,130 240,100 270,60 310,50 330,20']];
+ $('content').innerHTML=`<svg class="mapbox" width="420" height="260" viewBox="0 0 420 260" shape-rendering="crispEdges">${rects}${paths.map(p=>`<polyline points="${p[1]}" fill="none" stroke="#000" stroke-width="6"/><polyline points="${p[1]}" fill="none" stroke="${T[p[0]]}" stroke-width="3"/>`).join('')}<rect x="204" y="124" width="12" height="12" fill="#fff" stroke="#000" stroke-width="2"/></svg>`;
+ $('detail').innerHTML='<h3>Карта матча</h3><p>Кто куда бегал. Белый квадрат это общий старт, цветные линии это маршруты команд.</p><button class="btn wide" onclick="toast(\'Показаны места смертей\')">Показать смерти</button><button class="btn wide" onclick="toast(\'Показано, где закрывали клетки\')">Показать клетки</button>';
+ $('hint').textContent='Карта сохраняется вместе с матчем'},
+stats(){$('strip').innerHTML=`<div class="kpi"><small>Всего клеток</small><b>${own.filter(o=>o.length).length}</b></div><div class="kpi"><small>Потрачено монет</small><b>1 670</b></div>`;
+ $('content').innerHTML=`<table><thead><tr><th>Игрок</th><th>Команда</th><th>Клетки</th><th>Прошёл</th><th>Смерти</th><th>Монеты</th></tr></thead><tbody>${STATS.map((r,i)=>`<tr class="${S.statSel==i?'sel':''}" onclick="S.statSel=${i};render()"><td>${head(r[0],r[1])}${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')}</tbody></table>`;
+ const r=STATS[S.statSel];$('detail').innerHTML=`<h3>${head(r[0],r[1])}${r[0]}</h3><p>Клеток <b>${r[2]}</b>, прошёл <b>${r[3]}</b>, смертей <b>${r[4]}</b>, заработал <b>${r[5]}</b> монет</p><button class="btn wide" onclick="toast('Маршрут ${r[0]} показан на карте')">Маршрут на карте</button>`;
+ $('hint').textContent='Клик по игроку · подробности справа'},
+guide(q){const e=GUIDE[S.gSel]||GUIDE[21],d=e.d,tabs=[['all','Всё']];
+ if(d){if(d.craft)tabs.push(['craft','Крафт']);if(d.chests)tabs.push(['chests','Сундуки']);if(d.mobs)tabs.push(['mobs','Мобы']);if(d.trades)tabs.push(['trades','Торговля']);if(d.world)tabs.push(['world','В мире']);if(d.other)tabs.push(['other','Прочее'])}
+ if(!tabs.find(x=>x[0]==S.gTab))S.gTab='all';
+ $('strip').innerHTML=`<div class="chips">${tabs.map(([k,n])=>`<button class="chip ${S.gTab==k?'on':''}" onclick="S.gTab='${k}';render()">${n}</button>`).join('')}</div><span style="margin-left:auto;color:var(--mut);font-size:11px">Шансы считаются из файлов самой игры</span>`;
+ const ch=v=>`<span class="chance"><i style="width:${Math.max(3,Math.min(100,v))}%"></i></span>${v}%`;
+ const sec=(k,title,html)=>(S.gTab=='all'||S.gTab==k)?`<h4>${title}</h4>${html}`:'';
+ const tb=(heads,rows)=>`<table><thead><tr>${heads.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default">${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const st=e.cell==null?'нет на карточке':'на карточке · сложность '+CELLS[e.cell][1]+(own[e.cell].includes(myTeam())?' · закрыта вами':'');
+ let g=`<div style="display:flex;gap:10px;align-items:center">${e.ic(34)}<div><b style="font-size:15px">${e.n}</b><br><span style="color:var(--mut);font-size:11px">${st}</span></div></div>`;
+ if(!d)g+=`<div class="rules" style="margin-top:8px"><div class="rt">Как сделать</div><p class="big" style="margin-bottom:0">${CELLS[e.cell][2]}</p></div><p>Это клетка-задание, а не предмет. В игре здесь будет показано, где водятся нужные мобы и что понадобится.</p>`;
+ else{g+=`<div class="rules" style="margin-top:8px"><div class="rt">Проще всего</div><p class="big" style="margin-bottom:0">${d.best}</p></div>`;
+  if(d.craft)g+=sec('craft','Крафт',`<div class="craft"><div class="cg">${d.craft.g.map(k=>`<i title="${k?ING[k][3]:''}">${k?px(ING[k][0],ING[k][1],ING[k][2],24):''}</i>`).join('')}</div><b>→</b><span class="res">${e.ic(28)}</span><span style="color:var(--mut);font-size:12px">${d.craft.t}</span></div>`);
+  if(d.chests)g+=sec('chests','Сундуки в постройках',tb(['Где','Шанс','Сколько'],d.chests.map(r=>[r[0],ch(r[1]),r[2]]))+`<p>Точное место не показывается. Если у тебя есть карта лагеря или склада, на экране появится метка с разбросом.</p>`);
+  if(d.mobs)g+=sec('mobs','Выпадает с мобов',tb(['Моб','Шанс','Сколько','Зачарование «Добыча»'],d.mobs.map(r=>[r[0],ch(r[1]),r[2],r[3]])));
+  if(d.trades)g+=sec('trades','Торговля с жителями',tb(['Житель','Уровень','Отдаёшь','Получаешь'],d.trades));
+  if(d.world)g+=sec('world','Встречается в мире',tb(['Где','Высота','Чем добыть'],d.world));
+  if(d.other)g+=sec('other','Прочее',tb(['Способ','Шанс','Заметка'],d.other.map(r=>[r[0],ch(r[1]),r[2]])))}
+ $('content').innerHTML=g;
+ const row=([x,i])=>`<button class="gi ${S.gSel==i?'sel':''} ${x.d?'':'nod'}" title="${x.n}" onclick="S.gSel=${i};S.gTab='all';render()">${x.ic(24)}</button>`;
+ const list=GUIDE.map((x,i)=>[x,i]).filter(([x])=>!q||x.n.toLowerCase().includes(q));
+ $('detail').innerHTML=`<h4 style="margin-top:0">На карточке</h4><div class="glist">${list.filter(([x])=>x.cell!=null).map(row).join('')}</div><h4>Другие предметы</h4><div class="glist">${list.filter(([x])=>x.cell==null).map(row).join('')}</div><p>В игре здесь все предметы. Поиск сверху, наведи на значок, чтобы увидеть название.</p>${e.cell!=null&&S.ctx=='match'?`<button class="btn wide" onclick="S.sel=${e.cell};go('card')">Показать на карточке</button>`:''}`;
+ $('hint').textContent='R на клетке открывает её в справочнике · цифры в прототипе примерные'},
+settings(){$('strip').innerHTML='<div class="kpi"><small>Изменения</small><b>применяются сразу</b></div>';
+ const seg=(k,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="btn ${String(S[k])==v?'on':''}" onclick="setOpt('${k}','${v}')">${n}</button>`).join('')}</div>`;
+ const sw=(k,n,d)=>`<div class="field"><label>${n}</label><button class="sw ${S.mom[k]?'on':''}" onclick="S.mom['${k}']=!S.mom['${k}'];render()"></button><small>${d}</small></div>`;
+ $('content').innerHTML=`<div class="field"><label>Цвет акцента</label>${seg('accent',[['gold','Золото'],['mint','Мята'],['sky','Небо'],['rose','Роза']])}</div>
+ <div class="field"><label>Язык</label>${seg('lang',[['ru','Русский'],['en','English']])}</div>
+ <div class="field"><label>Клавиша меню</label><div><span class="keycap">B</span> <button class="btn sm" onclick="toast('Меняется в настройках управления игры')">Изменить</button></div></div>
+ <h4>Панели на экране во время матча</h4><div class="chips" style="margin-bottom:6px">${[['standard','Стандарт'],['minimal','Минимум'],['off','Всё выключить']].map(([k,n])=>`<button class="chip" onclick="hudPreset('${k}')">${n}</button>`).join('')}</div>
+ ${HW.map(([k,n,d])=>`<div class="mod ${S.hudW[k].on?'':'offm'}" style="padding:6px 8px"><button class="sw ${S.hudW[k].on?'on':''}" onclick="S.hudW['${k}'].on=!S.hudW['${k}'].on;render()"></button><div style="flex:1"><b>${n}</b><span>${d}</span></div>${k=='card'?`<div class="seg">${['S','M','L'].map(z=>`<button class="btn ${S.hudW.card.size==z?'on':''}" onclick="S.hudW.card.size='${z}';render()">${z}</button>`).join('')}</div>`:''}</div>`).join('')}
+ <button class="btn pri" onclick="hudEditMode(true)">Настроить расположение</button>
+ <h4>Моменты на экране</h4>${sw('capture','Клетка закрыта','Короткая всплывашка, когда закрыл ты или союзник.')}${sw('rival','Соперник закрыл, карточкой','Выключено: запись уходит в ленту, строка команды в счёте мигает. Включи, если хочешь всплывашку.')}${sw('near','Одна до линии','Подсказка, что осталась одна клетка.')}${sw('event','Ивенты','Объявление случайного ивента.')}`;
+ $('detail').innerHTML='<h3>Настройки</h3><p>Только личные настройки игрока. Правила игры задаёт ведущий в «Пульте».</p><button class="btn wide" onclick="coach(0)">Показать подсказки новичка</button>';
+ $('hint').textContent='Кнопки «Сохранить» нет, всё применяется сразу'},
+host_lobby(){const steps=['1 Набор','2 Правила','3 Игроки и мир','4 Модули'];
+ $('strip').innerHTML=`<div class="steps">${steps.map((s,i)=>`<button class="${W.step==i?'on':''}" onclick="W.step=${i};render()">${s}</button>`).join('')}</div>`;
+ const seg=(k,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="btn ${W[k]===v?'on':''}" onclick="setW('${k}',${typeof v=='string'?`'${v}'`:v})">${n}</button>`).join('')}</div>`;
+ const f=(n,html,d)=>`<div class="field"><label>${n}</label>${html}${d?`<small>${d}</small>`:''}</div>`;
+ const backBtn=k=>`<button class="btn sm" onclick="W.${k}=false;render()">← К настройкам</button>`;
+ if(W.qEdit){const q=$('q').value.toLowerCase();
+  $('strip').innerHTML=backBtn('qEdit')+`<div class="kpi" style="flex:none"><small>В наборе</small><b>${qCount()} из ${QCAT.length} заданий</b></div><div class="chips">${[['easy','Для новичков'],['normal','Обычный'],['hard','Сложный'],['nonether','Без Незера']].map(([k,n])=>`<button class="chip" onclick="qPreset('${k}')">${n}</button>`).join('')}</div>`;
+  const list=QCAT.map((x,i)=>[x,i]).filter(([x])=>q?(x[0]+' '+x[1]).toLowerCase().includes(q):x[2]==QP.cat);
+  $('content').innerHTML=f('Сложность',`<div class="seg">${[1,2,3].map(d=>`<button class="btn ${QP.diff[d]?'on':''}" onclick="QP.diff[${d}]=!QP.diff[${d}];qChanged()">${['','Лёгкие','Средние','Сложные'][d]} · ${QCAT.filter(x=>x[3]==d).length}</button>`).join('')}</div>`,'Для новичков оставь только лёгкие.')
+   +f('Заданий на игру',`<div class="seg">${[6,9,12,15].map(n=>`<button class="btn ${QP.perGame==n?'on':''}" onclick="QP.perGame=${n};qChanged()">${n}</button>`).join('')}</div>`)
+   +f('Награды',`<div class="seg">${[[.5,'Половина'],[1,'Обычные'],[2,'Двойные']].map(([m,n])=>`<button class="btn ${QP.mult==m?'on':''}" onclick="QP.mult=${m};qChanged()">${n}</button>`).join('')}</div>`)
+   +`<h4>${q?'Найдено':QC[QP.cat]}</h4><table><thead><tr><th></th><th>Задание</th><th>Сложность</th><th>Монеты</th></tr></thead><tbody>${list.map(([x,i])=>`<tr style="cursor:default;${qIn(x,i)?'':'opacity:.45'}"><td><button class="sw ${QP.off[i]?'':'on'}" onclick="QP.off[${i}]=!QP.off[${i}];qChanged()"></button></td><td><b>${x[0]}</b><br><span style="color:var(--mut)">${x[1]}</span></td><td>${QD[x[3]]}</td><td>${Math.round(x[4]*QP.mult/5)*5}</td></tr>`).join('')}</tbody></table>`;
+  $('detail').innerHTML=`<h4 style="margin-top:0">Категории</h4>${Object.keys(QC).map(k=>{const all=QCAT.filter(x=>x[2]==k).length,on=QCAT.filter((x,i)=>x[2]==k&&qIn(x,i)).length;return `<div class="mod ${QP.cats[k]?'':'offm'}" style="padding:5px 7px;cursor:pointer;margin-bottom:4px;${QP.cat==k?'outline:3px solid var(--gold);outline-offset:-1px':''}" onclick="QP.cat='${k}';render()"><button class="sw ${QP.cats[k]?'on':''}" onclick="event.stopPropagation();QP.cats['${k}']=!QP.cats['${k}'];qChanged()"></button><div style="flex:1"><b>${QC[k]}</b></div><span>${on}/${all}</span></div>`}).join('')}<button class="btn pri wide" onclick="W.qEdit=false;render()">Готово</button>`;
+  $('hint').textContent='Переключатель включает категорию · клик по ней показывает её задания · каждое задание выключается отдельно';return}
+ if(W.evEdit){const e=EVS[S.eSel]||EVS[0],lab=(n,html)=>`<h4>${n}</h4>${html}`,sg=(idx,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button class="btn ${e[idx]===v?'on':''}" onclick="evSet(${idx},${typeof v=='string'?`'${v}'`:v})">${n}</button>`).join('')}</div>`;
+  $('strip').innerHTML=backBtn('evEdit')+`<div class="kpi" style="flex:none"><small>Включено</small><b>${EVS.filter(x=>x[6]).length} из ${EVS.length} ивентов</b></div><div class="chips">${[['calm','Спокойно'],['normal','Обычно'],['crazy','Безумие']].map(([k,n])=>`<button class="chip" onclick="evTpl('${k}')">${n}</button>`).join('')}</div>`;
+  $('content').innerHTML=f('Как часто',`<div class="seg">${[3,5,10,15].map(n=>`<button class="btn ${EV.interval==n?'on':''}" onclick="EV.interval=${n};W.custom=true;render()">${n} мин</button>`).join('')}</div>`,'Раз в столько минут игра бросает кубик для каждого включённого ивента.')
+   +EVS.map((x,i)=>`<div class="mod ${x[6]?'':'offm'}" style="padding:5px 7px;cursor:pointer;margin-bottom:4px;align-items:center;${S.eSel==i?'outline:3px solid var(--gold);outline-offset:-1px':''}" onclick="S.eSel=${i};render()"><button class="sw ${x[6]?'on':''}" onclick="event.stopPropagation();EVS[${i}][6]=!EVS[${i}][6];W.custom=true;render()"></button><div class="icb" style="width:28px;height:28px;display:grid;place-items:center;background:var(--night);border:2px solid #000;color:var(--rose)">${ic(EK[x[1]][1],16)}</div><div style="flex:1"><b>${x[0]}</b><span>${x[2]}</span></div><span>${x[3]}%</span></div>`).join('')
+   +`<button class="btn" onclick="evNew()">+ Новый ивент</button>`;
+  $('detail').innerHTML=`<h3>${e[0]}</h3><p>${e[2]}</p>`+lab('Что происходит',sg(1,Object.keys(EK).map(k=>[k,EK[k][0]])))+lab('Кому',sg(5,Object.keys(ET).map(k=>[k,ET[k]])))+lab('Шанс за проверку',sg(3,[[10,'10%'],[25,'25%'],[50,'50%'],[100,'100%']]))+lab('Длится',sg(4,[[15,'15 с'],[30,'30 с'],[60,'60 с'],[120,'2 мин']]))
+   +`<button class="btn pri wide" onclick="mEvent(${S.eSel})">Показать, как выглядит</button><div class="row"><button class="btn sm" onclick="evCopy()">Копия</button><button class="btn sm bad" onclick="evDel()">Удалить</button></div>`;
+  $('hint').textContent='Ивенты случаются только во время матча · до 20 ивентов · «Показать» проигрывает объявление';return}
+ if(W.kitEdit){const q=$('q').value.toLowerCase(),sel=W.kitItems[S.kSel];
+  $('strip').innerHTML=`<button class="btn sm" onclick="W.kitEdit=false;render()">← К настройкам</button><div class="kpi" style="flex:none"><small>Стартовый набор</small><b>${W.kitItems.length} из 27 ячеек</b></div><div class="chips">${[['none','Пусто'],['tools','Инструменты'],['food','Еда'],['fast','Быстрый старт']].map(([k,n])=>`<button class="chip ${W.kit==k?'on':''}" onclick="setKit('${k}')">${n}</button>`).join('')}</div>`;
+  const slots=Array.from({length:27},(_,i)=>{const it=W.kitItems[i];if(!it)return '<span class="ks"></span>';const p=KITP[it[0]];return `<button class="ks ${S.kSel==i?'sel':''}" title="${p[0]}" onclick="S.kSel=${i};render()">${px(p[1],p[2],p[3],26)}${it[1]>1?`<span class="cnt">${it[1]}</span>`:''}</button>`}).join('');
+  $('content').innerHTML=`<div class="kgrid">${slots}</div>`+(sel?`<div class="rules" style="margin-top:8px"><div class="rt">${px(KITP[sel[0]][1],KITP[sel[0]][2],KITP[sel[0]][3],18)} ${KITP[sel[0]][0]}</div><div class="row" style="align-items:center"><button class="btn sm" onclick="kitCnt(${sel[1]-1})">-</button><b style="min-width:26px;text-align:center">${sel[1]}</b><button class="btn sm" onclick="kitCnt(${sel[1]+1})">+</button><button class="btn sm" onclick="kitCnt(1)">1</button><button class="btn sm" onclick="kitCnt(16)">16</button><button class="btn sm" onclick="kitCnt(64)">64</button><button class="btn sm bad" onclick="kitDel()">Убрать</button></div></div>`:'<p>Нажми на предмет справа, чтобы положить его в набор.</p>')
+   +f('Кому выдавать',seg('kitTo',[['player','Каждому игроку'],['team','Сундук команде']]))+f('После смерти',seg('kitRespawn',[[false,'Не выдавать'],[true,'Выдавать снова']]));
+  const cats=['Все',...new Set(KITP.map(p=>p[4]))];
+  $('detail').innerHTML=`<h4 style="margin-top:0">Предметы</h4><div class="chips" style="margin-bottom:6px">${cats.map(c=>`<button class="chip ${S.kCat==c?'on':''}" onclick="S.kCat='${c}';render()">${c}</button>`).join('')}</div><div class="glist">${KITP.map((p,i)=>(S.kCat=='Все'||p[4]==S.kCat)&&(!q||p[0].toLowerCase().includes(q))?`<button class="gi ${W.kitItems.some(x=>x[0]==i)?'sel':''}" title="${p[0]}" onclick="kitAdd(${i})">${px(p[1],p[2],p[3],24)}</button>`:'').join('')}</div><p>В игре здесь все предметы, поиск сверху. Наведи на предмет, чтобы увидеть название.</p><button class="btn pri wide" onclick="W.kitEdit=false;render()">Готово</button>`;
+  $('hint').textContent='Клик по предмету справа кладёт его в набор · клик по ячейке выбирает · количество кнопками';return}
+ let h='';
+ if(W.step==0)h=`<div class="tiles two">${Object.keys(PRESETS).map(id=>{const p=PRESETS[id];return `<button class="tile ${W.preset==id&&!W.custom?'sel':''}" onclick="applyPreset('${id}');render()"><div class="icb" style="color:var(--gold)">${ic({classic:'grid',lockout:'crown',blitz:'history',hidden:'gear',chaos:'sparkle'}[id],22)}</div><div><b>${p.n}</b><span>${p.d}</span></div></button>`}).join('')}<button class="tile ${W.custom?'sel':''}" onclick="W.step=1;render()"><div class="icb">${ic('quests',22)}</div><div><b>Своя игра</b><span>Настроить всё самому на шагах 2-4.</span></div></button></div><p>Набор задаёт сразу всё. Дальше можно ничего не трогать и нажать СТАРТ.</p>`;
+ if(W.step==1)h=f('Режим',seg('mode',[['standard','Обычный'],['lockout','Захват'],['hidden','Вслепую'],['inventory','Инвентарь'],['consume','Сгорает']]),MODEX[W.mode])
+  +f('Цель',seg('goal',[['lines','Линии'],['items','Клетки'],['full','Вся карточка']]))
+  +(W.goal=='lines'?f('Сколько линий',seg('goalN',[[1,'1'],[2,'2'],[3,'3'],[5,'5']])):W.goal=='items'?f('Сколько клеток',seg('goalN',[[8,'8'],[13,'13'],[18,'18'],[25,'25']])):'')
+  +f('Лимит времени',seg('time',[[0,'Нет'],[15,'15 мин'],[30,'30 мин'],[45,'45 мин'],[60,'60 мин']]),W.time?'Когда время выйдет, побеждает команда с лучшим счётом.':'')
+  +f('Сложность клеток',seg('diff',[['easy','Лёгкая'],['normal','Обычная'],['hard','Сложная']]),'Чем сложнее, тем больше редких предметов на карточке.')
+  +f('Игра кончается',seg('endWhen',[['first','После первой победы'],['all','Когда закончат все']]));
+ if(W.step==2)h=f('Команд',seg('teams',[[2,'2'],[3,'3'],[4,'4'],[6,'6'],[8,'8']]))
+  +f('Перемешивать команды',seg('shuffle',[[true,'Да'],[false,'Нет']]),'Перед каждой игрой состав команд случайный.')
+  +f('PvP',seg('pvp',[[false,'Выкл'],[true,'Вкл']]))+f('Сохранять вещи',seg('keep',[[true,'Да'],[false,'Нет']]),'После смерти инвентарь остаётся.')
+  +f('Элитры',seg('elytra',[[false,'Нет'],[true,'Да']]))+f('Ночное зрение',seg('night',[[false,'Нет'],[true,'Да']]))
+  +f('Все рецепты открыты',seg('recipes',[[true,'Да'],[false,'Нет']]),'Книга рецептов сразу полная. Наш справочник работает в любом случае.')
+  +f('Стартовый набор',`<div class="seg">${[['none','Нет'],['tools','Инструменты'],['food','Еда'],['fast','Быстрый старт']].map(([k,n])=>`<button class="btn ${W.kit==k?'on':''}" onclick="setKit('${k}')">${n}</button>`).join('')}<button class="btn ${W.kit=='custom'?'on':''}" style="margin-left:8px" onclick="W.kitEdit=true;render()">Настроить</button></div>`,'Сейчас: '+kitName());
+ if(W.step==3){const m=(k,n,d,extra)=>`<div class="mod ${W.mods[k]?'':'offm'}"><button class="sw ${W.mods[k]?'on':''}" onclick="W.mods['${k}']=!W.mods['${k}'];W.custom=true;render()"></button><div style="flex:1"><b>${n}</b><span>${d}</span>${extra?`<div style="margin-top:6px">${extra}</div>`:''}</div></div>`;
+  h=m('quests','Задания и монеты','Побочные задания, за которые дают монеты.',seg('questMode',[['shared','Общая гонка'],['team','По командам'],['personal','Личные']])+`<button class="btn sm pri" style="margin-top:6px" onclick="W.qEdit=true;render()">Настроить задания · ${qCount()} из ${QCAT.length}</button>`)
+  +m('shop','Магазин','Подсказки, еда, телепорт и разведка за монеты.','<button class="btn sm" onclick="toast(\'Откроются цены и лимиты товаров\')">Цены и лимиты</button><div style="margin-top:6px;color:var(--mut);font-size:11px">Метка по карте показывает точку</div>'+seg('mark',[[0,'Точно'],[5,'С разбросом 5 блоков'],[10,'С разбросом 10']]))
+  +m('chaos','Пакости','Товары, которые мешают соперникам: туман, подмена клетки.')
+  +m('events','Случайные ивенты','Раз в несколько минут что-то происходит со всеми.',`<button class="btn sm pri" onclick="W.evEdit=true;render()">Настроить ивенты · ${EVS.filter(x=>x[6]).length} из ${EVS.length}, раз в ${EV.interval} мин</button>`)
+  +m('rewards','Награды за места','Монеты командам за 1, 2 и 3 место.')}
+ $('content').innerHTML=h;
+ const ws=warnings();
+ $('detail').innerHTML=`<h4 style="margin-top:0">Так увидят игроки</h4>${rulesBox()}${ws.map(w=>`<div class="warn">${w[0]}<br><button class="btn sm" style="margin-top:5px" onclick="${w[2]}">${w[1]}</button></div>`).join('')}
+ <div class="row"><button class="btn sm" onclick="toast('Карточка показана игрокам до старта')">Показать карточку</button><button class="btn sm" onclick="toast('Набор сохранён в «Мои наборы»')">Сохранить набор</button></div>
+ <button class="btn go wide" onclick="startGame()">СТАРТ</button><button class="btn wide" onclick="go('table')">Вернуться к столу</button>`;
+ $('hint').textContent='Хватает шага 1 · остальное по желанию · справа то, что увидят игроки'},
+host_match(){$('strip').innerHTML=`<div class="kpi"><small>Игра</small><b>${presetName()}</b></div><div class="kpi"><small>Состояние</small><b>${paused?'Пауза':'Идёт'}</b></div>`;
+ $('content').innerHTML=rulesBox()+`<h4>Управление матчем</h4><div class="row"><button class="btn" onclick="paused=!paused;render();toast(paused?'Матч на паузе':'Матч продолжается')">${paused?'Продолжить':'Пауза'}</button><button class="btn" onclick="mEvent()">Запустить ивент сейчас</button><button class="btn" onclick="askExtend()">Добавить время</button><button class="btn" onclick="coins+=100;render();toast('Всем выдано по 100 монет')">Выдать всем 100 монет</button><button class="btn bad" onclick="ask('Завершить матч сейчас? Победит команда с лучшим счётом.','Завершить',endMatch)">Завершить матч</button></div>
+ <h4>Мастерская</h4><div class="tiles"><button class="tile" onclick="toast('Редактор заданий')"><div class="icb">${ic('quests',20)}</div><div><b>Задания</b><span>63 в наборе</span></div></button><button class="tile" onclick="toast('Цены и лимиты товаров')"><div class="icb">${coin(20)}</div><div><b>Цены</b><span>7 товаров</span></div></button><button class="tile" onclick="toast('Редактор ивентов')"><div class="icb">${ic('sparkle',20)}</div><div><b>Ивенты</b><span>12 шаблонов</span></div></button></div>`;
+ $('detail').innerHTML='<h3>Пульт во время матча</h3><p>Правила посреди матча не меняются, чтобы никого не запутать. Доступны только пауза, ивент, монеты и завершение.</p><p>«Мастерская» это тонкая настройка для опытного ведущего. Новичку туда заходить не нужно.</p>';
+ $('hint').textContent='Опасные действия спрашивают подтверждение'},
+host_after(){V.host_match();$('content').innerHTML=rulesBox()+`<h4>Что дальше</h4><div class="row"><button class="btn go" onclick="again()">ЕЩЁ РАЗ</button><button class="btn pri" style="height:38px" onclick="askExtend()">Продолжить матч</button><button class="btn" onclick="setCtx('lobby');go('host')">Изменить правила</button><button class="btn" onclick="setCtx('lobby')">Вернуться к столу</button></div>`;
+ $('detail').innerHTML='<h3>После матча</h3><p>«Ещё раз» запускает новую игру с теми же правилами и новой карточкой.</p><p>«Продолжить матч» возвращает всех в тот же матч на 5, 10 или 15 минут. Карточка и счёт остаются.</p>'}
+};
+function off(n,why){$('strip').innerHTML='';$('content').innerHTML=`<div class="empty"><b>${n} выключены</b><br><br>${why}</div>`;$('detail').innerHTML=`<h3>${n}</h3><p>Раздел остаётся в меню, чтобы было понятно, что он существует, но сейчас не работает.</p>${S.host?'<p>Ты ведущий: включить можно в «Пульте» перед следующей игрой.</p>':''}`;$('hint').textContent=''}
+const clock=()=>capAt!=null?fmt(Math.max(0,capAt-t)):fmt(t);
+function setW(k,v){W[k]=v;W.custom=true;if(k=='goal')W.goalN=v=='lines'?1:13;render()}
+function setOpt(k,v){S[k]=v;if(k=='accent'){const m={gold:['#FFC93C','#B97F00'],mint:['#4ADE80','#1B8A47'],sky:['#4CC2FF','#1B7FB8'],rose:['#FF8AA0','#B8324C']}[v];document.documentElement.style.setProperty('--gold',m[0]);document.documentElement.style.setProperty('--gold2',m[1])}
+ if(k=='lang')toast(v=='en'?'English будет во всех окнах':'Русский');render()}
+function join(tm){Object.keys(teams).forEach(k=>teams[k]=teams[k].filter(p=>p!=ME));teams[tm].push(ME);render();toast('Ты в команде '+tm)}
+function addFeed(w,x){feed.unshift([fmt(t),w,x]);feed[0].n=1;if(!(S.open&&cur()=='feed'))newFeed++}
+function bump(){const c=$('coins');c.classList.add('bump');setTimeout(()=>c.classList.remove('bump'),200)}
+function closeCell(){const mt=myTeam(),i=S.sel;if(S.ctx!='match'||own[i].includes(mt))return;if(W.mode=='lockout'&&own[i].length){toast('В «Захвате» клетка уже занята',1);return}
+ const before=lineNeed(mt);own[i].push(mt);times[i]=fmt(t);coins+=20;bump();addFeed(ME,'закрыл «'+CELLS[i][0]+'»');render();mCapture(i);
+ const need=lineNeed(mt);if(W.goal=='lines'&&need==0&&before>0)setTimeout(mBingo,500);else if(W.goal=='lines'&&need==1&&before>1)setTimeout(mNear,700)}
+function buy(i){const x=SHOP[i];if(x[2]>coins||(bought[i]||0)>=x[3])return;
+ ask('Купить «'+x[0]+'» за '+x[2]+' монет?','Купить',()=>{coins-=x[2];bought[i]=(bought[i]||0)+1;bump();addFeed(ME,'купил «'+x[0]+'»');gotMap(x[0]);toast(x[0].startsWith('Карта')?'Карта у тебя: метка появилась на экране':'Куплено: '+x[0]);render()})}
+function gotMap(n){if(n.startsWith('Карта'))S.hintT={n:n=='Карта лагеря'?'Лагерь':'Склад',d:340}}
+function claim(i){QUESTS[i].got=1;coins+=QUESTS[i][4];bump();toast('+'+QUESTS[i][4]+' монет');render()}
+function ask(text,ok,fn){if(VAN()){if(!S.open)openWin();vShow(()=>vd(text,'',[[ok,()=>{fn()},'pri'],['Отмена',()=>vShow(vMenu)]]));return}$('mbox').innerHTML=`<p style="margin:0 0 12px">${text}</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="hideModal()">Отмена</button><button class="btn pri" id="mok">${ok}</button></div>`;$('modal').classList.add('show');$('mok').onclick=()=>{hideModal();fn()}}
+function hideModal(){$('modal').classList.remove('show')}
+
+/* справочник: данные примерные, в игре считаются из таблиц добычи */
+const ING={leather:['block','#b8652b','#6b3a16','Кожа'],iron:['block','#d8d8e0','#8a8a96','Железный слиток'],gold:['block','#ffd84c','#a8741a','Золотой слиток'],apple:['apple','#e0413a','#8a1f1a','Яблоко'],red:['gem','#e0413a','#8a1f1a','Редстоун'],plank:['block','#b8905a','#6b4a2a','Доски'],book:['book','#8a5a2b','#3d2712','Книга'],milk:['bucket','#cfd3e6','#ffffff','Ведро молока'],sugar:['gem','#f4f4f4','#c8c8d0','Сахар'],egg:['apple','#f1e6c8','#c9b98f','Яйцо'],wheat:['flower','#e8c75a','#b8962e','Пшеница'],iblock:['block','#e6e6ee','#9a9aa6','Блок железа']};
+const GD={
+21:{best:'Скрафтить: 3 кожи и железный слиток. Кожа падает с коров.',craft:{g:[0,'leather',0,'leather','iron','leather',0,0,0],t:'3 кожи + 1 железный слиток'},
+ chests:[['Крепость Незера',35.3,'1'],['Данж со спавнером',28.3,'1'],['Пустынный храм',23.5,'1'],['Деревня, дом кожевника',17.3,'1'],['Древний город',16.1,'1'],['Город Края',13.3,'1'],['Храм в джунглях',12.9,'1']],
+ mobs:[['Разоритель',100,'1','не влияет']],trades:[['Кожевник','Мастер (5)','6 изумрудов','1 седло']],other:[['Рыбалка, сокровище',0.8,'«Везучий рыбак» повышает шанс']]},
+7:{best:'Продать жителю простое: фермер берёт 20 пшеницы за 1 изумруд.',
+ world:[['Изумрудная руда, только горы','Y от -16 до 320, чаще у 232','железная кирка и лучше']],
+ trades:[['Фермер','Новичок (1)','20 пшеницы','1 изумруд'],['Библиотекарь','Новичок (1)','24 бумаги','1 изумруд'],['Рыбак','Новичок (1)','20 нитей','1 изумруд'],['Каменщик','Новичок (1)','10 глины','1 изумруд']],
+ chests:[['Иглу, подвал',76.9,'1'],['Кораблекрушение, сокровища',73.7,'1-5'],['Закопанный клад',59.9,'4-8'],['Пустынный храм',18,'1-3'],['Камера испытаний, хранилище',15,'2-4'],['Храм в джунглях',8.7,'1-3']],
+ mobs:[['Заклинатель',50,'0-1','+1 за уровень'],['Поборник',50,'0-1','+1 за уровень']]},
+3:{best:'Крафт: 8 золотых слитков вокруг яблока. В подвале иглу яблоко лежит всегда.',craft:{g:['gold','gold','gold','gold','apple','gold','gold','gold','gold'],t:'8 золотых слитков + яблоко'},
+ chests:[['Иглу, подвал',100,'1'],['Пустынный храм',23.5,'1'],['Разрушенный портал',20.5,'1'],['Заброшенная шахта',20,'1'],['Данж со спавнером',15.5,'1'],['Лесной особняк',15.5,'1'],['Камера испытаний, хранилище',4,'1']]},
+20:{best:'Крафт: 4 железных слитка и редстоун.',craft:{g:[0,'iron',0,'iron','red','iron',0,'iron',0],t:'4 железных слитка + редстоун'},
+ trades:[['Библиотекарь','Эксперт (4)','4 изумруда','1 компас']],chests:[['Деревня, дом картографа',26.3,'1'],['Крепость, библиотека',10.9,'1'],['Кораблекрушение, карты',7.7,'1']]},
+13:{best:'Вылить ведро воды на источник лавы и сломать алмазной киркой.',world:[['Лава + вода, любое измерение','любая высота','только алмазная или незеритовая кирка']],
+ chests:[['Деревня, дом оружейника',40.6,'3-7'],['Разрушенный портал',40.4,'1-2'],['Крепость Незера',12.7,'2-4']],other:[['Обмен с пиглинами на золото',8.7,'1 штука за слиток']]},
+22:{best:'Найти библиотекаря и менять ему рабочее место, пока не предложит эту книгу.',trades:[['Библиотекарь','любой уровень','5-64 изумруда + книга','случайная зачарованная книга']],
+ chests:[['Крепость, библиотека',36.4,'случайная книга'],['Древний город',23.2,'случайная книга']],other:[['Стол зачарований, 30 уровень, 15 полок',9,'шанс на кирке за одну попытку'],['Рыбалка, сокровище',0.8,'книга со случайными чарами']]},
+10:{best:'Крафт: 6 досок и 3 книги. Или купить у библиотекаря 1 уровня.',craft:{g:['plank','plank','plank','book','book','book','plank','plank','plank'],t:'6 досок + 3 книги'},
+ trades:[['Библиотекарь','Новичок (1)','9 изумрудов','1 полка']],world:[['Деревня (библиотека), крепость, лесной особняк','в постройках','топор с «Шёлковым касанием», иначе выпадут 3 книги']]},
+1:{best:'Купить у фермера 4 уровня за 1 изумруд проще, чем собирать всё для крафта.',craft:{g:['milk','milk','milk','sugar','egg','sugar','wheat','wheat','wheat'],t:'3 ведра молока + 2 сахара + яйцо + 3 пшеницы'},trades:[['Фермер','Эксперт (4)','1 изумруд','1 торт']]},
+24:{best:'Крафт: 3 блока железа и 4 слитка, всего 31 слиток.',craft:{g:['iblock','iblock','iblock',0,'iron',0,'iron','iron','iron'],t:'3 блока железа + 4 железных слитка'},world:[['Деревня, кузница; лесной особняк','в постройках','любая кирка']]},
+0:{best:'Скрафтить ведро из 3 железа и зачерпнуть лаву в пещере ниже Y 0.',craft:{g:['iron',0,'iron',0,'iron',0,0,0,0],t:'3 железных слитка (ведро), потом набрать лаву'},world:[['Лавовые озёра в пещерах','ниже Y 0','ведро'],['Незер','везде','ведро'],['Деревня, кузница','на поверхности','ведро']]},
+25:{best:'Убить Вихря в камере испытаний.',mobs:[['Вихрь',100,'1-2','+1 за уровень']],world:[['Камера испытаний (медный данж)','Y от -40 до -20','появляется из спавнера испытаний']]},
+26:{best:'Только зловещее хранилище в камере испытаний, нужен зловещий ключ.',chests:[['Камера испытаний, зловещее хранилище',7.5,'1']]}};
+const GUIDE=CELLS.map((c,i)=>({n:c[0],ic:s=>item(i,s),cell:i,d:GD[i]})).concat([{n:'Стержень вихря',ic:s=>px('sword','#9fd8ff','#5a8fd0',s),cell:null,d:GD[25]},{n:'Тяжёлое ядро',ic:s=>px('block','#6f7385','#3a3d4a',s),cell:null,d:GD[26]}]);
+function openGuide(i){S.gSel=i;S.gTab='all';go('guide')}
+function guideText(e){const d=e.d;if(!d)return '<b>Как сделать</b><br>'+CELLS[e.cell][2];let h='<b>Проще всего</b><br>'+d.best;
+ if(d.craft)h+='<br><b>Крафт</b><br>'+d.craft.t;
+ if(d.chests)h+='<br><b>Сундуки</b><br>'+d.chests.slice(0,5).map(r=>r[0]+' · '+r[1]+'%').join('<br>');
+ if(d.mobs)h+='<br><b>Мобы</b><br>'+d.mobs.map(r=>r[0]+' · '+r[1]+'% · '+r[2]+' шт.').join('<br>');
+ if(d.trades)h+='<br><b>Торговля</b><br>'+d.trades.map(r=>r[0]+', '+r[1]+': '+r[2]+' → '+r[3]).join('<br>');
+ if(d.world)h+='<br><b>В мире</b><br>'+d.world.map(r=>r[0]+', '+r[1]).join('<br>');
+ if(d.other)h+='<br><b>Прочее</b><br>'+d.other.map(r=>r[0]+' · '+r[1]+'%').join('<br>');return h}
+
+/* стартовый набор */
+const KITP=[['Каменная кирка','pick','#9a9aa6','#6b4a2a','Инструменты',1],['Железная кирка','pick','#e6e6ee','#6b4a2a','Инструменты',1],['Каменный топор','pick','#7d7d88','#8a5a2b','Инструменты',1],['Железный меч','sword','#e6e6ee','#6b4a2a','Инструменты',1],['Щит','door','#8a5a2b','#cfd3e6','Инструменты',1],['Ведро воды','bucket','#cfd3e6','#4c9bff','Инструменты',1],
+['Хлеб','cake','#c9963f','#8a5a1e','Еда',16],['Стейк','heart','#a8502e','#6b2a16','Еда',16],['Золотая морковь','apple','#ffb52e','#a8741a','Еда',8],['Яблоко','apple','#e0413a','#8a1f1a','Еда',8],
+['Доски','block','#b8905a','#6b4a2a','Блоки',64],['Булыжник','block','#8a8a96','#5a5a66','Блоки',64],['Факел','sword','#ffd84c','#6b4a2a','Блоки',16],['Верстак','block','#a8743a','#3d2712','Блоки',1],['Печь','block','#6f7385','#22223a','Блоки',1],
+['Железный нагрудник','door','#e6e6ee','#9a9aa6','Броня',1],['Кожаные ботинки','bed','#b8652b','#6b3a16','Броня',1],['Элитры','map','#9aa0b5','#6f7385','Броня',1],
+['Кровать','bed','#d43c3c','#6b4a2a','Разное',1],['Лодка','bed','#b8905a','#6b4a2a','Разное',1],['Компас','coin','#cfd3e6','#d43c3c','Разное',1],['Эндер-жемчуг','gem','#2fb8a0','#14695c','Разное',4]];
+const KITT={none:[],tools:[[0,1],[2,1],[6,8],[12,16]],food:[[7,16],[6,16]],fast:[[1,1],[3,1],[4,1],[7,16],[12,32],[18,1],[19,1]]};
+function setKit(k){W.kit=k;W.kitItems=KITT[k].map(x=>[x[0],x[1]]);S.kSel=0;W.custom=true;render()}
+const kitName=()=>({none:'нет',tools:'Инструменты',food:'Еда',fast:'Быстрый старт',custom:'свой набор'}[W.kit])+(W.kitItems.length?' · '+W.kitItems.length+' предм.':'');
+function kitAdd(p){const f=W.kitItems.findIndex(x=>x[0]==p);if(f>=0)S.kSel=f;else if(W.kitItems.length<27){W.kitItems.push([p,KITP[p][5]]);S.kSel=W.kitItems.length-1}else{toast('Набор полон',1);return}W.kit='custom';W.custom=true;render()}
+function kitCnt(v){const it=W.kitItems[S.kSel];if(!it)return;it[1]=Math.max(1,Math.min(64,v));W.kit='custom';W.custom=true;render()}
+function kitDel(){W.kitItems.splice(S.kSel,1);S.kSel=Math.max(0,Math.min(S.kSel,W.kitItems.length-1));W.kit=W.kitItems.length?'custom':'none';W.custom=true;render()}
+
+/* игрок без мода: штатные окна, сундуки и надписи */
+const VAN=()=>S.client!='mod';
+let VH=[],vCur=null;
+function vShow(fn){vCur=fn;fn()}
+function vd(title,body,btns){VH=btns.map(b=>b[1]);$('vwin').innerHTML=`<div class="vd"><div class="vt">${title}</div>${body?`<div class="vb">${body}</div>`:''}<div class="vbtns">${btns.map((b,i)=>`<button class="vbtn ${b[2]||''}" onclick="VH[${i}]()">${b[0]}</button>`).join('')}</div></div>`}
+function vchest(title,cols,slots,back){VH=slots.map(s=>s.fn);VH.push(back);
+ $('vwin').innerHTML=`<div><div class="vchest"><div class="vt">${title}</div><div class="vslots" style="grid-template-columns:repeat(${cols},40px)">${slots.map((s,i)=>`<button class="vslot" title="${s.tip}" onclick="VH[${i}]()">${s.icon}${s.own?`<span class="own" style="--oc:${s.own}"></span>`:''}${s.cnt?`<span class="cnt">${s.cnt}</span>`:''}</button>`).join('')}</div></div><div class="vd" style="width:200px;margin-top:8px"><div class="vbtns"><button class="vbtn full" onclick="VH[${slots.length}]()">Назад</button></div></div></div>`}
+const vBack=()=>vShow(vMenu);
+function vMenu(){const mt=myTeam(),L=leader();
+ if(S.ctx=='lobby'){const b=[[S.ready?'✓ Готов. Отменить':'Я готов',()=>{S.ready=!S.ready;render()},'pri'],['Выбрать команду',()=>vShow(vTeams)],['Правила игры',()=>vShow(vRules)],['Справочник',()=>vShow(vGuideList)]];
+  if(S.host)b.push(['Собрать игру',()=>vShow(vSetup)],['СТАРТ',startGame,'pri']);b.push(['Закрыть',closeWin,'full']);
+  vd('Bingo Night · Лобби',`<b>Игра: ${presetName()}</b><br>${ruleSentence()}<br>Ты в команде <b style="color:${T[mt]}">${mt}</b> · готовы ${4+(S.ready?1:0)} из 8`,b);return}
+ if(S.ctx=='match'){const b=[['Карточка',()=>vShow(vCard),'pri'],['Команды и счёт',()=>vShow(vScore)],['Задания',()=>vShow(vQuests)],['Магазин',()=>vShow(vShop)],['Справочник',()=>vShow(vGuideList)]];
+  b.push(['Панели на экране',()=>vShow(vHudSet)]);if(S.host)b.push(['Добавить время',askExtend],['Завершить матч',()=>ask('Завершить матч сейчас?','Завершить',endMatch)]);b.push(['Закрыть',closeWin,'full']);
+  vd('Bingo Night · Идёт матч',`Цель: <b>${goalText()}</b> · ${capAt!=null?'осталось':'время'} <b>${clock()}</b><br>Ваши клетки <b style="color:${T[mt]}">${score(mt)}</b> · впереди <b style="color:${T[L[0][0]]}">${L[0][0]} ${L[0][1]}</b> · монет <b style="color:#FFC93C">${coins}</b>`,b);return}
+ const b=[['Статистика',()=>vShow(vStats)],['Награды',()=>vShow(vAwards)]];
+ if(S.host)b.push(['ЕЩЁ РАЗ',again,'pri'],['Продолжить матч',askExtend]);else b.push([S.ready?'✓ Готов к следующей':'Готов к следующей',()=>{S.ready=!S.ready;render()},'pri']);b.push(['Закрыть',closeWin,'full']);
+ vd('Bingo Night · Итоги',L.map(([n,s],i)=>`${i+1}. <b style="color:${T[n]}">${n}</b> · ${s} клеток${[150,100,50][i]?' · +'+[150,100,50][i]+' монет':''}`).join('<br>'),b)}
+function vTeams(){vd('Выбери команду','',[...Object.keys(teams).map(tm=>[`<span style="color:${T[tm]}">■</span> ${tm} (${teams[tm].length})`,()=>{join(tm);vBack()}]),['Назад',vBack,'full']])}
+function vRules(){vd('Правила игры',`<b>${presetName()}</b><br>${ruleSentence()}<br>Сложность: ${DIFF[W.diff]} · PvP ${W.pvp?'включено':'выключено'}<br>Стартовый набор: ${kitName()}<br>Задания ${W.mods.quests?'есть':'выключены'} · магазин ${W.mods.shop?'есть':'выключен'} · ивенты ${W.mods.events?'есть':'выключены'}`,[['Назад',vBack,'full']])}
+function vSetup(){const cyc=(k,vals)=>()=>{W[k]=vals[(vals.indexOf(W[k])+1)%vals.length];W.custom=true;if(k=='goal')W.goalN=W.goal=='lines'?1:13;render()};
+ const tg=k=>()=>{W.mods[k]=!W.mods[k];W.custom=true;render()};
+ const b=Object.keys(PRESETS).map(id=>[(W.preset==id&&!W.custom?'✓ ':'')+PRESETS[id].n,()=>{applyPreset(id);render()}]);
+ b.push(['Режим: '+MODE[W.mode],cyc('mode',['standard','lockout','hidden','inventory','consume'])],['Цель: '+goalText(),cyc('goal',['lines','items','full'])],['Время: '+(W.time?W.time+' мин':'нет'),cyc('time',[0,15,30,45,60])],['Задания: '+(W.mods.quests?'вкл':'выкл'),tg('quests')],['Магазин: '+(W.mods.shop?'вкл':'выкл'),tg('shop')],['Набор: '+kitName(),()=>vAction('Ведущий без мода кладёт вещи в сундук, это и есть набор')],['СТАРТ',startGame,'pri'],['Назад',vBack]);
+ vd('Собрать игру',`<b>${presetName()}</b><br>${ruleSentence()}`,b)}
+function vCard(){const mt=myTeam();vchest(`Карточка · ${W.goal=='lines'?'до линии '+lineNeed(mt):'ваших клеток '+score(mt)}`,5,CELLS.map((c,i)=>({icon:item(i,28),tip:c[0],own:own[i].length?T[own[i].includes(mt)?mt:own[i][0]]:null,fn:()=>vShow(()=>vCell(i))})),vBack)}
+function vCell(i){const mt=myTeam(),c=CELLS[i],o=own[i],mine=o.includes(mt),b=[];
+ if(S.ctx=='match'&&!mine&&!(W.mode=='lockout'&&o.length))b.push(['Закрыть клетку (демо)',()=>{S.sel=i;vCur=vCard;closeCell()},'pri']);
+ b.push(['Где достать',()=>vShow(()=>vGuide(i,()=>vShow(()=>vCell(i))))],['Назад к карточке',()=>vShow(vCard)]);
+ vd(c[0],`${mine?'Закрыта вами':o.length?'Закрыли: '+o.join(', '):'Ещё никто не закрыл'} · сложность ${c[1]}<br><b>Как сделать</b><br>${c[2]}`,b)}
+function vShop(){if(!W.mods.shop){vd('Магазин выключен','Ведущий выключил магазин для этой игры.',[['Назад',vBack,'full']]);return}
+ vchest(`Магазин · монет ${coins}`,SHOP.length,SHOP.map((x,i)=>({icon:px(x[5],x[6],x[7],28),tip:x[0]+' · '+x[2]+' монет',cnt:x[2],fn:()=>vShow(()=>vBuy(i))})),vBack)}
+function vBuy(i){const x=SHOP[i],can=x[2]<=coins&&(bought[i]||0)<x[3];
+ vd(x[0],`${x[4]}<br>Цена <b style="color:#FFC93C">${x[2]}</b> · у тебя ${coins}${can?'':'<br><b>Купить нельзя: не хватает монет или кончился лимит</b>'}`,(can?[['Купить за '+x[2],()=>{coins-=x[2];bought[i]=(bought[i]||0)+1;addFeed(ME,'купил «'+x[0]+'»');gotMap(x[0]);vCur=vShop;render();vAction('Куплено: '+x[0])},'pri']]:[]).concat([['Назад',()=>vShow(vShop)]]))}
+function vQuests(){if(!W.mods.quests){vd('Задания выключены','Ведущий выключил задания для этой игры.',[['Назад',vBack,'full']]);return}
+ vd('Задания',QUESTS.map(x=>`<b>${x[0]}</b> · ${x[1]} · ${x[2]}/${x[3]} · ${x[4]} монет${x.got?' · получено':''}`).join('<br>'),QUESTS.map((x,i)=>x[2]>=x[3]&&!x.got?['Забрать: '+x[0],()=>claim(i),'pri']:null).filter(Boolean).concat([['Назад',vBack,'full']]))}
+function vScore(){vd('Команды и счёт',leader().map(([n,s],i)=>`${i+1}. <b style="color:${T[n]}">${n}</b> · ${s} клеток · ${teams[n].join(', ')}`).join('<br>'),[['Назад',vBack,'full']])}
+function vStats(){vd('Статистика',STATS.map(r=>`<b style="color:${T[r[1]]}">${r[0]}</b> · клеток ${r[2]} · прошёл ${r[3]} · смертей ${r[4]}`).join('<br>'),[['Назад',vBack,'full']])}
+function vAwards(){vd('Награды',AWARDS.map(a=>`<b style="color:#FFC93C">${a[0]}</b> · ${a[1]} · ${a[2]}`).join('<br>'),[['Назад',vBack,'full']])}
+function vGuideList(){vchest('Справочник · выбери предмет',9,GUIDE.map((e,i)=>({icon:e.ic(28),tip:e.n,fn:()=>vShow(()=>vGuide(i,()=>vShow(vGuideList)))})),vBack)}
+function vGuide(i,back){vd(GUIDE[i].n,guideText(GUIDE[i]),[['Назад',back,'full']])}
+function vTitle(big,sub,color,ms){const e=$('vtitle'),fs=String(big).length>9?30:String(big).length>4?46:64;e.innerHTML=`<div class="big" style="font-size:${fs}px;color:${color||'#fff'}">${big}</div>${sub?`<div class="sub">${sub}</div>`:''}`;clearTimeout(e._t);e._t=setTimeout(()=>e.innerHTML='',ms||2400)}
+function vIdle(){if(!(VAN()&&S.ctx=='match'))return '';const H=S.hudW,a=[];if(H.info.on)a.push(infoText(1));if(H.hint.on&&S.hintT)a.push(S.hintT.n+' '+Math.max(12,S.hintT.d-(t%60)*4)+' бл.');return a.join(' · ')}
+function vAction(text,ms){const e=$('vaction');e.textContent=text;e._busy=true;clearTimeout(e._t);e._t=setTimeout(()=>{e._busy=false;e.textContent=vIdle()},ms||2400)}
+function vBoss(text,color,ms){const e=$('vboss');e.innerHTML=`${text}<i style="--bc:${color}"></i>`;clearTimeout(e._t);e._t=setTimeout(()=>e.innerHTML='',ms||3200)}
+function vChat(line){const d=document.createElement('div');d.innerHTML=line;$('vchat').appendChild(d);setTimeout(()=>d.remove(),6000)}
+function setClient(c){S.client=c;document.querySelectorAll('.cb[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==c));document.querySelectorAll('#levels tr[data-k]').forEach(r=>r.classList.toggle('cur',r.dataset.k==c));
+ $('stage').classList.toggle('pack',c=='pack');$('bkey').textContent=c=='mod'?'Клавиша B':'Клавиша G';$('coach').classList.remove('show');$('modal').classList.remove('show');
+ const was=S.open;closeWin();if(was)openWin();render()}
+
+/* задания: каталог, категории, сложность */
+const QC={mine:'Добыча',craft:'Крафт',food:'Еда и ферма',fight:'Бой',travel:'Путешествия',build:'Стройка',pets:'Животные',nether:'Незер',fun:'Забавы',viral:'Челленджи'};
+const QD={1:'лёгкое',2:'среднее',3:'сложное'};
+const QCAT=[
+['Первое дерево','Сруби 16 брёвен','mine',1,20,16],['Каменный век','Добудь 32 булыжника','mine',1,20,32],['Уголёк','Добудь 8 угля','mine',1,25,8],['Железная жила','Добудь 8 железной руды','mine',1,30,8],['Медный запас','Добудь 16 меди','mine',1,30,16],['Шахтёр','Добудь 32 железной руды','mine',2,60,32],['Красная пыль','Добудь 24 редстоуна','mine',2,60,24],['Золотая лихорадка','Добудь 8 золотой руды','mine',2,70,8],['Лазурит','Добудь 12 лазурита','mine',2,60,12],['Алмазная удача','Добудь 3 алмаза','mine',3,120,3],
+['Верстак и печь','Скрафти верстак и печь','craft',1,20,2],['Каменный набор','Скрафти каменные кирку, топор и лопату','craft',1,25,3],['Факельщик','Скрафти 32 факела','craft',1,25,32],['Ведро','Скрафти ведро','craft',1,30,1],['Щит','Скрафти щит','craft',1,30,1],['Железный набор','Скрафти 3 железных инструмента','craft',2,60,3],['В броне','Надень полный железный комплект','craft',2,80,4],['Часы и компас','Скрафти часы и компас','craft',2,80,2],['Книжный червь','Скрафти книжную полку','craft',2,70,1],['Зачарователь','Зачаруй любой предмет','craft',3,130,1],
+['Перекус','Съешь 3 разных блюда','food',1,25,3],['Шашлык','Пожарь 8 кусков мяса','food',1,25,8],['Пекарь','Испеки 6 хлеба','food',1,30,6],['Рыбак','Поймай 5 рыб','food',1,30,5],['Огород','Посади 16 семян','food',1,20,16],['Урожай','Собери 32 пшеницы','food',2,60,32],['Тыквенный пирог','Скрафти тыквенный пирог','food',2,70,1],['Кондитер','Скрафти торт','food',2,80,1],['Золотая морковь','Съешь золотую морковь','food',3,100,1],
+['Первая кровь','Убей 5 любых мобов','fight',1,20,5],['Лопатой по зомби','Добей зомби лопатой','fight',1,25,1],['Зомби-патруль','Убей 10 зомби','fight',1,30,10],['Меткий','Убей моба из лука','fight',1,35,1],['Паучья охота','Убей 8 пауков','fight',2,50,8],['Скелеты','Убей 10 скелетов','fight',2,60,10],['Сапёр','Убей 3 криперов, не дав им взорваться','fight',2,80,3],['Ночная смена','Убей 20 мобов за одну ночь','fight',3,110,20],['Охотник на эндерменов','Убей эндермена','fight',3,120,1],
+['Разминка','Пройди 500 блоков','travel',1,20,500],['Моряк','Проплыви на лодке 300 блоков','travel',1,30,300],['Альпинист','Поднимись на высоту Y 150','travel',1,30,150],['В глубину','Спустись ниже Y 0','travel',1,30,1],['Три биома','Побывай в 3 разных биомах','travel',1,35,3],['Путешественник','Пройди 2000 блоков','travel',2,60,2000],['Пять биомов','Побывай в 5 разных биомах','travel',2,70,5],['Гость в деревне','Найди деревню','travel',2,60,1],['Всадник','Проедь 300 блоков верхом','travel',2,80,300],['Картограф','Заполни карту целиком','travel',3,110,1],
+['Крыша над головой','Поставь 50 блоков','build',1,20,50],['Свет в окне','Поставь 16 факелов','build',1,20,16],['Башня','Построй столб высотой 30 блоков','build',1,30,30],['Спокойной ночи','Поставь кровать и поспи','build',1,30,1],['Строитель','Поставь 200 блоков','build',2,50,200],['Стекольщик','Поставь 16 стёкол','build',2,60,16],['Небесный бассейн','Искупайся в воде на высоте Y 200','build',3,120,1],['Портал','Построй и зажги портал в Незер','build',3,130,1],
+['Доярка','Набери ведро молока','pets',1,25,1],['Пастух','Покорми 4 животных','pets',1,25,4],['Стрижка','Остриги 5 овец','pets',1,30,5],['Курятник','Выведи цыплёнка из яйца','pets',1,30,1],['Друг человека','Приручи волка или кошку','pets',2,70,1],['Наездник','Оседлай лошадь','pets',2,80,1],['Пасека','Собери мёд из улья','pets',3,100,1],
+['Шаг в ад','Войди в Незер','nether',2,60,1],['Кварц','Добудь 16 кварца','nether',2,70,16],['Светокамень','Добудь 8 светопыли','nether',2,70,8],['Торг с пиглинами','Обменяй золото у пиглина','nether',2,80,1],['Крепость','Найди крепость Незера','nether',3,140,1],['Огненный стержень','Добудь стержень ифрита','nether',3,150,1],
+['Музыкант','Сыграй на нотном блоке 10 раз','fun',1,25,10],['Небесный прыжок','Прыгни в воду с высоты 50 блоков','fun',2,60,1],['Снеговик','Слепи снежного голема','fun',2,70,1],['Разноцветный','Надень крашеную кожаную броню','fun',2,70,1],['Фейерверк','Запусти фейерверк','fun',2,80,1],
+['Крадучись','Пройди 100 блоков, не отпуская Shift','viral',1,40,100],['Вегетарианец','10 минут не ешь мясо','viral',1,40,10],['Только вверх','Поднимись на 100 блоков выше точки старта','viral',2,70,100],['Деревянный век','Закрой клетку, пока у тебя только деревянные инструменты','viral',2,70,1],['Без урона','Не получай урон 5 минут подряд','viral',2,80,5],['Пацифист','Закрой 3 клетки, не убив ни одного моба','viral',2,80,3],['MLG с ведром','Приземлись в воду из ведра с высоты 30 блоков','viral',2,90,1],['Пол это лава','Пройди 200 блоков, не касаясь земли','viral',3,120,200],['Спидран в Незер','Войди в Незер за первые 10 минут матча','viral',3,140,1],['Хардкор','Не умри до конца матча','viral',3,150,1]];
+let QP={cats:{},diff:{1:true,2:true,3:true},off:{},perGame:9,mult:1,cat:'mine'};Object.keys(QC).forEach(k=>QP.cats[k]=true);
+const qIn=(q,i)=>QP.cats[q[2]]&&QP.diff[q[3]]&&!QP.off[i];
+const qCount=()=>QCAT.filter(qIn).length;
+function rebuildQuests(){const got={};QUESTS.forEach(x=>{if(x.got)got[x[0]]=1});const pool=QCAT.filter(qIn),n=Math.min(QP.perGame,pool.length),step=pool.length/Math.max(1,n),demo=[.65,1,.67,.44,0,.2,1,.1,.5];
+ QUESTS=Array.from({length:n},(_,k)=>{const q=pool[Math.floor(k*step)],x=[q[0],q[1],Math.round(q[5]*demo[k%9]),q[5],Math.round(q[4]*QP.mult/5)*5,q[2],q[3]];if(got[q[0]])x.got=1;return x});S.qSel=0;S.qCat=''}
+function qChanged(){W.custom=true;rebuildQuests();render()}
+function qPreset(k){Object.keys(QC).forEach(c=>QP.cats[c]=true);QP.off={};QP.diff={1:true,2:k!='easy',3:k=='normal'||k=='hard'||k=='nonether'};if(k=='hard')QP.diff[1]=false;if(k=='nonether')QP.cats.nether=false;qChanged()}
+rebuildQuests();
+
+/* ивенты матча */
+const EK={effect:['Эффект','sparkle'],chest:['Сундук','home'],trader:['Торговец','profile'],chaos:['Переполох','gear'],coins:['Монеты','coin'],rule:['Челлендж','quests']};
+const ET={all:'Всем',team:'Случайной команде',lead:'Лидеру',last:'Отстающим'};
+let EVS=[['Попутный ветер','effect','Скорость II всем игрокам',50,60,'all',true],['Сундук с неба','chest','Рядом с каждым игроком появляется сундук из данжа',25,30,'all',true],['Странник','trader','К случайной команде приходит странствующий торговец',25,120,'team',true],['Туман','chaos','Игроки видят только 8 блоков вокруг',25,30,'all',true],['Второе дыхание','effect','Отстающим дают спешку и регенерацию',50,60,'last',true],['Золотая минута','coins','За клетки и задания двойные монеты',25,60,'all',true],['Подмена','chaos','Лидеру меняют одну открытую клетку на случайную',10,15,'lead',false],['Невесомость','effect','Медленное падение и прыгучесть',25,30,'all',false],
+['Пол это лава','rule','Нельзя стоять на земле: трава, камень и песок бьют уроном',25,30,'all',true],
+['Обмен местами','rule','Две случайные команды меняются местами',10,15,'team',true],
+['Не прыгай','rule','За каждый прыжок теряешь сердце',25,30,'all',false],
+['Дождь из динамита','rule','Вокруг игроков падает динамит, постройки не ломает',10,30,'all',false],
+['Случайный дроп','rule','Из блоков и мобов падают случайные предметы',25,60,'all',true],
+['Охота','rule','Отстающим дают компас на лидера. Работает, только если включено PvP',10,120,'last',false]];
+let EV={interval:5},evI=0;
+function evSet(idx,val){EVS[S.eSel][idx]=val;W.custom=true;render()}
+function evNew(){if(EVS.length>=20){toast('Больше 20 ивентов нельзя',1);return}EVS.push(['Новый ивент','effect','Опиши, что происходит',25,30,'all',true]);S.eSel=EVS.length-1;W.custom=true;render()}
+function evCopy(){if(EVS.length>=20){toast('Больше 20 ивентов нельзя',1);return}const e=EVS[S.eSel].slice();e[0]+=' (копия)';EVS.push(e);S.eSel=EVS.length-1;render()}
+function evDel(){if(EVS.length<2)return;EVS.splice(S.eSel,1);S.eSel=Math.max(0,S.eSel-1);W.custom=true;render()}
+function evTpl(k){EV.interval={calm:10,normal:5,crazy:3}[k];EVS.forEach((e,i)=>{e[6]=k=='crazy'?true:k=='calm'?['effect','chest','coins'].includes(e[1])&&i<6:[0,1,2,3,4,5,8,9,12].includes(i)});W.custom=true;render();toast({calm:'Редко и без пакостей',normal:'Раз в 5 минут',crazy:'Всё включено, раз в 3 минуты'}[k])}
+function mEvent(i){const pool=EVS.filter(x=>x[6]),e=typeof i=='number'?EVS[i]:(pool[(evI++)%Math.max(1,pool.length)]||EVS[0]);S.ev={n:e[0],left:20,total:20};if(S.ctx=='match')addFeed('Ивент',e[0]+': '+e[2].toLowerCase());hud();if(!S.mom.event)return;
+ if(VAN()){vBoss('Ивент · '+e[0]+' · '+e[4]+' с','#FF5D73');vTitle('',e[2],'#fff',2400);return}
+ if(S.hudW.event.on&&S.ctx=='match'&&!S.open)return;
+ mom(`<div style="color:var(--rose)">${ic(EK[e[1]][1],26)}</div><div style="flex:1"><b>Ивент · ${e[0]}</b><span>${e[2]}</span><div class="bar"><div style="width:100%;background:var(--rose);transition:width 3s linear" id="evb"></div></div></div>`,'',3200,'#FF5D73');setTimeout(()=>{const b=$('evb');if(b)b.style.width='0%'},60)}
+
+function infoText(plain){const m=(8*60+Math.floor(t/2))%1440,hh=Math.floor(m/60),tm=String(hh).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(hh>=19||hh<5?' ночь':' день'),xyz=(120+t%9)+' 64 '+(-340-t%5);
+ return plain?xyz+' · '+tm:`<b>${xyz}</b> <span style="color:var(--mut)">·</span> ${tm}`}
+/* панели на экране: что показывать и где */
+const HW=[['card','Карточка','Что нужно собрать и что уже закрыто'],['score','Счёт','Справа, как обычное табло: команды и их клетки'],['time','Время','Тонкая полоса сверху: сколько идёт матч или сколько осталось'],['event','Ивент','По центру под временем, только пока идёт ивент'],['hint','Метка по карте','Над инвентарём, пока у тебя есть карта лагеря или склада. Точка с разбросом'],['info','Координаты и время дня','Одна строка над инвентарём'],['quest','Монеты и задание','Баланс и ближайшее задание']];
+const HP={standard:{card:[1,10,10,'M'],score:[1,870,196],time:[1,368,6],event:[1,423,46],hint:[1,440,470,'M',1],info:[1,440,503,'M',1],quest:[0,862,112]},
+ minimal:{card:[1,10,10,'S'],score:[0,870,196],time:[1,368,6],event:[1,423,46],hint:[1,440,503,'M',1],info:[0,440,503,'M',1],quest:[0,862,112]},
+ off:{card:[0,10,10,'M'],score:[0,870,196],time:[0,368,6],event:[0,423,46],hint:[0,440,470,'M',1],info:[0,440,503,'M',1],quest:[0,862,112]}};
+function hudApply(k){for(const w in HP[k]){const p=HP[k][w];S.hudW[w]={on:!!p[0],x:p[1],y:p[2],size:p[3]||'M',cx:!!p[4]}}}
+hudApply('standard');
+function hudPreset(k){hudApply(k);render();if(!S.hudEdit)toast({standard:'Стандартное расположение',minimal:'Карточка, время и метка',off:'Панели выключены'}[k])}
+function hudEditMode(on){S.hudEdit=on;if(on)closeWin();else{openWin();render()}hud()}
+let drag=null;
+function renderHud(){const L=$('hudl'),show=!VAN()&&(S.hudEdit||(S.ctx=='match'&&!S.open));L.classList.toggle('edit',!!S.hudEdit);
+ if(!show){L.innerHTML='';$('moments').style.top='46px';return}if(drag)return;
+ const mt=myTeam(),near=nearSet(mt),H=S.hudW,ed=S.hudEdit;let h='';
+ const box=(k,inner,st,cl)=>`<div class="hw${cl||''}" data-w="${k}" style="left:${H[k].x}px;top:${H[k].y}px;${st||''}">${inner}</div>`;
+ if(H.card.on){const cs={S:14,M:22,L:30}[H.card.size];
+  h+=box('card',`<div class="hh">КАРТОЧКА · ${W.goal=='lines'?'до линии '+lineNeed(mt):score(mt)+' из '+(W.goal=='full'?25:W.goalN)}</div><div class="hc" style="--cs:${cs}px">${CELLS.map((c,i)=>{const o=own[i],mine=o.includes(mt),hid=W.mode=='hidden'&&!o.length;return `<i class="${near.has(i)&&!mine?'near':''}" style="${mine?'background:'+T[mt]:o.length?'box-shadow:inset 0 0 0 2px '+T[o[0]]:''}">${cs>=22&&!mine&&!hid?item(i,cs-8):''}</i>`}).join('')}</div>`)}
+ if(H.score.on)h+=box('score',`<div class="hh">СЧЁТ</div><div class="hs">${leader().map(([n,s])=>`<div class="r ${n==mt?'me':''} ${S.flash==n?'fl':''}"><span class="dot" style="background:${T[n]}"></span>${n}${n==mt?' (вы)':''}<b>${s}</b></div>`).join('')}</div>`,'min-width:150px');
+ if(H.time.on)h+=box('time',`<div class="tbt">${capAt!=null?'Осталось '+clock():'Идёт матч '+clock()} · цель: ${goalText().replace('закрыть ','')}</div><u><i style="width:${capAt!=null?Math.max(0,Math.min(100,(capAt-t)/capAt*100)):100}%;${capAt!=null&&capAt-t<=60?'background:var(--rose)':capAt==null?'background:#45408A':''}"></i></u>`,'width:300px',' tbar');
+ if(H.event.on&&(S.ev||ed)){const e=S.ev||{n:'Здесь появится ивент',left:1,total:1};h+=box('event',`<div class="hh" style="color:var(--rose)">ИВЕНТ${S.ev?' · ещё '+e.left+' с':''}</div><b>${e.n}</b><div class="bar"><div style="width:${e.left/e.total*100}%;background:var(--rose)"></div></div>`,'width:190px'+(S.ev?'':';opacity:.6'))}
+ if(H.hint.on&&(S.hintT||ed)){const x=S.hintT||{n:'Здесь появится метка',d:0};h+=box('hint',`<span class="harrow" style="transform:rotate(${Math.round(30+Math.sin(t/3)*25)}deg)">↑</span> <b>${x.n}</b> <span style="color:var(--mut)">· ${Math.max(12,x.d-(t%60)*4)} блоков · ${W.mark?'±'+W.mark:'точно'}</span>`,'',' line')}
+ if(H.info.on)h+=box('info',infoText(),'',' line');
+ if(H.quest.on){const q=QUESTS.find(x=>x[2]<x[3])||QUESTS[0];h+=box('quest',`<div class="hh">МОНЕТЫ И ЗАДАНИЕ</div><div>${coin(12)} <b style="color:var(--gold)">${coins}</b></div><div style="color:var(--mut);margin-top:2px">${q[0]} ${q[2]}/${q[3]}</div>`)}
+ if(ed)h+=`<div class="hbar">Перетащи панели мышкой, куда удобно<div class="chips" style="justify-content:center;margin:8px 0">${[['standard','Стандарт'],['minimal','Минимум']].map(([k,n])=>`<button class="chip" onclick="hudPreset('${k}')">${n}</button>`).join('')}</div><button class="btn pri" onclick="hudEditMode(false)">Готово</button></div>`;
+ L.innerHTML=h;let top=46;
+ L.querySelectorAll('.hw').forEach(el=>{const k=el.dataset.w,w=el.offsetWidth;if(H[k].cx&&!ed){H[k].x=Math.round(518-w/2);el.style.left=H[k].x+'px'}if(H[k].x>1034-w){H[k].x=1034-w;el.style.left=H[k].x+'px'}if(H[k].x+w>360&&H[k].x<680&&H[k].y<260)top=Math.max(top,H[k].y+el.offsetHeight+8)});
+ $('moments').style.top=top+'px'}
+$('hudl').addEventListener('mousedown',e=>{if(!S.hudEdit)return;const el=e.target.closest('.hw');if(!el)return;const r=el.getBoundingClientRect();drag={k:el.dataset.w,dx:e.clientX-r.left,dy:e.clientY-r.top,el};S.hudW[drag.k].cx=false;e.preventDefault()});
+document.addEventListener('mousemove',e=>{if(!drag)return;const sr=$('stage').getBoundingClientRect(),w=drag.el.offsetWidth,h=drag.el.offsetHeight;let x=e.clientX-sr.left-2-drag.dx,y=e.clientY-sr.top-2-drag.dy;
+ x=Math.max(4,Math.min(1034-w,x));y=Math.max(4,Math.min(579-h,y));if(x<26)x=10;if(x>1010-w)x=1026-w;if(y<26)y=10;if(Math.abs(x+w/2-518)<14)x=518-w/2;
+ S.hudW[drag.k].x=Math.round(x);S.hudW[drag.k].y=Math.round(y);drag.el.style.left=Math.round(x)+'px';drag.el.style.top=Math.round(y)+'px'});
+document.addEventListener('mouseup',()=>{if(drag){drag=null;renderHud()}});
+function vHudSet(){const tg=(k,n)=>[n+': '+(S.hudW[k].on?'вкл':'выкл'),()=>{S.hudW[k].on=!S.hudW[k].on;render()}];
+ vd('Панели на экране','Без мода панели можно включать и выключать. Двигать их по экрану можно только с модом.',[tg('card','Карточка в руке'),tg('score','Счёт сбоку'),tg('time','Время сверху'),tg('info','Координаты над инвентарём'),tg('hint','Метка по карте'),['Назад',vBack,'full']])}
+
+/* продолжить матч или добавить время */
+let CH=[];
+function choose(text,opts){if(VAN()){if(!S.open)openWin();vShow(()=>vd(text,'',opts.map(o=>[o[0],o[1],'pri']).concat([['Отмена',vBack,'full']])));return}
+ CH=opts.map(o=>o[1]);$('mbox').innerHTML=`<p style="margin:0 0 12px">${text}</p><div class="row">${opts.map((o,i)=>`<button class="btn pri" onclick="hideModal();CH[${i}]()">${o[0]}</button>`).join('')}<button class="btn" onclick="hideModal()">Отмена</button></div>`;$('modal').classList.add('show')}
+function askExtend(){choose(S.ctx=='after'?'Продолжить этот матч? Карточка и счёт останутся как были.':'Добавить время к матчу?',[5,10,15].map(m=>['+'+m+' минут',()=>extendMatch(m)]))}
+function extendMatch(m){const was=S.ctx;capAt=(capAt!=null?Math.max(capAt,t):t)+m*60;paused=false;ending=false;S.ready=false;setCtx('match',true);closeWin();
+ addFeed('Ведущий',was=='after'?'продолжил матч на '+m+' минут':'добавил '+m+' минут');
+ if(VAN())vTitle(was=='after'?'Матч продолжается':'Время добавлено','ещё '+m+' минут','#4ADE80',2400);else mom(`<div>${was=='after'?'МАТЧ ПРОДОЛЖАЕТСЯ':'ВРЕМЯ ДОБАВЛЕНО'}<br><span>ещё ${m} минут</span></div>`,'banner',2600)}
+
+/* моменты */
+function mom(html,cls,ms,color){const d=document.createElement('div');d.className='mom '+(cls||'');if(color)d.style.setProperty('--mc',color);d.innerHTML=html;$('moments').appendChild(d);requestAnimationFrame(()=>d.classList.add('in'));setTimeout(()=>{d.classList.remove('in');setTimeout(()=>d.remove(),260)},ms||2400)}
+function mCapture(i){if(!S.mom.capture)return;i=typeof i=='number'?i:7;if(VAN()){vAction('Клетка закрыта: '+CELLS[i][0]+'  +20 монет');return}mom(`${item(i,26)}<div><b>Клетка закрыта</b><span>${CELLS[i][0]}</span></div><span class="plus">+20</span>`,'',2400,T[myTeam()])}
+function mRival(){if(VAN()){vChat('[Бинго] <b style="color:#4C9BFF">Синие</b> закрыли «Шерсть 5 цветов», у них уже 6');return}
+ if(S.ctx=='match')addFeed('Синие','закрыли «Шерсть 5 цветов»');S.flash='Синие';hud();clearTimeout(mRival._t);mRival._t=setTimeout(()=>{S.flash=null;hud()},1600);
+ if(!S.mom.rival){if(!(S.ctx=='match'&&!S.open&&S.hudW.score.on))toast('Без карточки: запись в ленте, строка Синих в счёте мигает');return}
+ mom(`${item(9,26)}<div><b>Синие закрыли клетку</b><span>Шерсть 5 цветов · у них уже 6</span></div>`,'',2600,T['Синие'])}
+function mNear(){if(!S.mom.near)return;if(VAN()){vAction('Одна клетка до линии!');return}mom('<div>ОДНА КЛЕТКА ДО ЛИНИИ<br><span>зажми B и посмотри какая</span></div>','banner',2600)}
+function mEventOld(){S.ev={n:'Метеоритный дождь',left:20,total:20};hud();if(!S.mom.event)return;if(VAN()){vBoss('Ивент · Метеоритный дождь · 60 с','#FF5D73');vTitle('','Метеоритный дождь, прячься под крышу','#fff',2400);return}if(S.hudW.event.on&&S.ctx=='match'&&!S.open)return;mom(`<div style="color:var(--rose)">${ic('sparkle',26)}</div><div style="flex:1"><b>Ивент · Метеоритный дождь</b><span>60 секунд, прячься под крышу</span><div class="bar"><div style="width:100%;background:var(--rose);transition:width 3s linear" id="evb"></div></div></div>`,'',3200,'#FF5D73');setTimeout(()=>{const b=$('evb');if(b)b.style.width='0%'},60)}
+function centerShow(html,ms){const c=$('center');c.innerHTML=html;clearTimeout(c._t);if(ms)c._t=setTimeout(()=>c.innerHTML='',ms)}
+function mBingo(){if(S.client=='vanilla'){vTitle('БИНГО!','Зелёные собрали линию','#FFC93C',2600);return}centerShow('<div class="stamp">БИНГО!</div><div class="goalline">Зелёные собрали линию</div>',2600)}
+function countdown(done){closeWin();const seq=['3','2','1','ВПЕРЁД!'];let i=0;const step=()=>{if(i>=seq.length){centerShow('');if(typeof done=='function')done();return}
+ if(VAN())vTitle(seq[i],'Цель: '+goalText()+(W.time?' · '+W.time+' минут':''),i==3?'#FFC93C':'#fff',740);else centerShow(`<div class="count ${i==3?'word':''}">${seq[i]}</div><div class="goalline">Цель: ${goalText()}${W.time?' · '+W.time+' минут':''}</div>`);i++;setTimeout(step,750)};step()}
+function startGame(){const ws=warnings();const run=()=>countdown(()=>{resetMatch(true);S.ready=false;setCtx('match',true);S.sec.match='card';closeWin();if(VAN())vTitle('Игра началась','G открывает меню, карточка внутри','#4ADE80',2600);else mom('<div>ИГРА НАЧАЛАСЬ<br><span>B меню · зажми B карточка</span></div>','banner',2600)});
+ if(ws.length)ask(ws[0][0]+' Стартовать всё равно?','Стартовать',run);else run()}
+function again(){S.ctx='lobby';startGame()}
+let cerT=[];
+const SKIN=[['#c68e6b','#4a2f1b'],['#e0b08a','#d8b24a'],['#8d5a3b','#1c1838'],['#f0c7a0','#b5452e'],['#b98562','#6b6f7a'],['#d9a27c','#2f6b3a']];
+function fig(name,team){const k=[...name].reduce((a,ch)=>a+ch.charCodeAt(0),0)%SKIN.length;return `<div class="fig" style="--sk:${SKIN[k][0]};--hr:${SKIN[k][1]};--tc:${T[team]}"><i class="hd"></i><i class="bd"></i><i class="lg"><b></b><b></b></i><small>${name}</small>${titleOf(name)?`<small style="color:var(--gold);margin-top:0">${titleOf(name)}</small>`:''}</div>`}
+function podium([n,s],i){return `<div class="pdm p${i+1}" style="--tc:${T[n]}"><div class="figs ${i==0?'walk':''}">${teams[n].slice(0,3).map(p=>fig(p,n)).join('')}</div><div class="blk" style="animation-delay:${i==0?0:.15*i}s"><b>${i+1}</b>${n}<small>${s} кл.</small><em>+${[150,100,50][i]}</em></div></div>`}
+function ceremony(done){closeWin();cerT.forEach(clearTimeout);cerT=[];const c=$('cer'),L=leader(),w=L[0][0];
+ if(VAN()){vTitle('ПОБЕДИТЕЛЬ',w,T[w],2100);
+  cerT.push(setTimeout(()=>vChat('[Бинго] Победители стоят на пьедестале в лобби'),1200));
+  cerT.push(setTimeout(()=>L.slice(0,3).forEach(([n,s],i)=>vChat(`${i+1} место: <b style="color:${T[n]}">${n}</b> · ${s} клеток · +${[150,100,50][i]} монет`)),2200));
+  [0,1,2].forEach(k=>cerT.push(setTimeout(()=>vTitle(AWARDS[k][0],AWARDS[k][1]+' · '+AWARDS[k][2],'#FFC93C',1600),2600+k*1700)));
+  cerT.push(setTimeout(()=>{if(typeof done=='function')done();else if(S.ctx=='after')openWin()},2600+3*1700));return}
+ c.classList.add('show');
+ const fin=()=>{cerT.forEach(clearTimeout);c.classList.remove('show');c.onclick=null;if(typeof done=='function')done();else if(S.ctx=='after'){openWin()}};
+ c.onclick=fin;const show=h=>c.innerHTML=`<div class="col">${h}</div><div class="skip">клик или Esc: пропустить</div>`;
+ show(`<h2>ПОБЕДИТЕЛЬ</h2><div class="stamp" style="color:${T[w]};border-color:${T[w]}">${w.toUpperCase()}</div><p style="margin-top:22px">${teams[w].map(p=>head(p,w)+nick(p)).join(' &nbsp; ')}</p>`);
+ cerT.push(setTimeout(()=>{c.innerHTML=`<div class="col" style="width:400px"><h2>ПЬЕДЕСТАЛ</h2><div class="podium">${[1,0,2].map(i=>L[i]?podium(L[i],i):'').join('')}</div></div><div class="skip">клик или Esc: пропустить</div>`},2200));
+ [0,1,2].forEach(k=>cerT.push(setTimeout(()=>show(`<h2>НАГРАДА ${k+1} ИЗ 3</h2><div class="award"><div class="t">${AWARDS[k][0]}</div><div class="w">${head(AWARDS[k][1],teamOf(AWARDS[k][1]))}${AWARDS[k][1]}</div><div class="v">${AWARDS[k][2]}</div></div>`),6600+k*1700)));
+ cerT.push(setTimeout(fin,6600+3*1700))}
+function endMatch(){ending=true;S.ev=null;ceremony(()=>{ending=false;setCtx('after',true);S.sec.after='results';openWin();render()})}
+window._cerFin=()=>{const c=$('cer');if(c.classList.contains('show')&&c.onclick)c.onclick()};
+
+/* первый запуск */
+function coach(n){const P=[['B','Одна клавиша','Нажми B, чтобы открыть меню. Во время матча зажми B, чтобы глянуть на карточку, и отпусти.'],
+ [ic('grid',26),'Закрывай клетки','Каждая клетка это предмет или дело. Нажми на клетку, справа написано, как её закрыть.'],
+ [coin(26),'Монеты и магазин','За клетки и задания дают монеты. В магазине на них покупают подсказки и пакости соперникам.']];
+ if(S.host)P.push([ic('crown',26),'Ты ведущий','Открой «Пульт», выбери набор правил и жми СТАРТ. Остальное можно не трогать.']);
+ if(VAN()){if(!S.open)openWin();if(n>=P.length){vBack();return}const k=n==0?['','Одна клавиша','Нажми G, чтобы открыть меню. Это штатная клавиша игры «Быстрые действия». Карточка, магазин и справочник лежат внутри.']:P[n];
+  vShow(()=>vd('Шаг '+(n+1)+' из '+P.length+' · '+k[1],k[2],[['Пропустить',vBack],[n==P.length-1?'Понятно':'Дальше',()=>coach(n+1),'pri']]));return}
+ if(n>=P.length){$('coach').classList.remove('show');toast('Подсказки всегда есть в Настройках');return}
+ openWin();const p=P[n];$('cbox').innerHTML=`<div class="n">ШАГ ${n+1} ИЗ ${P.length}</div><div style="margin-top:12px;color:var(--gold)">${n==0?'<span class="keycap">B</span>':p[0]}</div><h3>${p[1]}</h3><p>${p[2]}</p><div class="row" style="justify-content:center"><button class="btn" onclick="coach(99)">Пропустить</button><button class="btn pri" onclick="coach(${n+1})">${n==P.length-1?'Понятно':'Дальше'}</button></div>`;$('coach').classList.add('show')}
+
+/* клавиша B: нажал = меню, зажал в матче = карточка */
+let bDown=false,bTimer=null,peekOn=false;
+function bPress(){if(bDown)return;bDown=true;bTimer=setTimeout(()=>{if(!S.open&&S.ctx=='match'&&!VAN()){peekOn=true;const mt=myTeam(),near=new Set();$('peek').innerHTML=`<div class="cardg" style="gap:3px">${CELLS.map((c,i)=>cellHtml(i,'',near,true)).join('')}</div><div style="margin-top:8px;font-size:12px">${W.goal=='lines'?'До линии: '+lineNeed(mt):'Ваших клеток: '+score(mt)} · ${clock()}</div>`;$('peek').classList.add('on')}},230)}
+function bRelease(){if(!bDown)return;bDown=false;clearTimeout(bTimer);if(peekOn){peekOn=false;$('peek').classList.remove('on')}else{S.open?closeWin():(openWin(),render())}}
+const bk=$('bkey');bk.addEventListener('mousedown',bPress);bk.addEventListener('mouseup',bRelease);bk.addEventListener('mouseleave',()=>{if(bDown&&peekOn)bRelease();else{bDown=false;clearTimeout(bTimer)}});
+
+const isB=e=>(VAN()?['g','G','п','П']:['b','B','и','И']).includes(e.key);
+document.addEventListener('keyup',e=>{if(isB(e)&&document.activeElement.tagName!='INPUT')bRelease()});
+document.addEventListener('keydown',e=>{
+ const inField=document.activeElement.tagName=='INPUT';
+ if($('cer').classList.contains('show')){if(e.key=='Escape')window._cerFin();return}
+ if($('coach').classList.contains('show')){if(e.key=='Escape')coach(99);return}
+ if($('modal').classList.contains('show')){if(e.key=='Escape')hideModal();return}
+ if(S.hudEdit){if(e.key=='Escape')hudEditMode(false);return}
+ if(isB(e)&&!inField){if(!e.repeat)bPress();return}
+ if(!S.open)return;
+ if(e.ctrlKey&&e.key.toLowerCase()=='f'){e.preventDefault();$('q').focus();return}
+ if(e.key=='Escape'){if(inField){document.activeElement.blur();$('q').value='';render()}else closeWin();return}
+ if(inField||VAN())return;
+ if(['r','R','к','К'].includes(e.key)){openGuide(cur()=='card'?S.sel:S.gSel);return}
+ const n=Number(e.key),list=SECT[S.ctx];if(n>=1&&n<=list.length){go(list[n-1][0]);return}
+ if(cur()=='card'){const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-5,ArrowDown:5}[e.key];
+  if(d!==undefined){e.preventDefault();const v=S.sel+d;if(v>=0&&v<25&&!(d==-1&&S.sel%5==0)&&!(d==1&&S.sel%5==4)){S.sel=v;render()}}
+  if(e.key=='Enter'){e.preventDefault();closeCell()}}
+ if(cur()=='shop'&&W.mods.shop){if(e.key=='Enter'){e.preventDefault();buy(S.shopSel)}
+  const cats=['Помощь','Разведка'].concat(W.mods.chaos?['Пакости']:[]);
+  if(e.key=='Tab'){e.preventDefault();S.shopCat=cats[(cats.indexOf(S.shopCat)+1)%cats.length];S.shopSel=SHOP.findIndex(x=>x[1]==S.shopCat);render()}
+  const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){const idx=SHOP.map((x,i)=>i).filter(i=>SHOP[i][1]==S.shopCat);S.shopSel=idx[(idx.indexOf(S.shopSel)+d+idx.length)%idx.length];render()}}
+});
+setInterval(()=>{if(S.ctx!='match'||paused||ending)return;t++;const e=$('tm');if(e)e.textContent=clock();
+ if(S.ev&&--S.ev.left<=0)S.ev=null;
+ if(W.mods.events&&t%50==20)mEvent();
+ if(capAt!=null&&t>=capAt){if(VAN())vTitle('Время вышло','','#FF5D73',1800);else centerShow('<div class="stamp" style="font-size:40px;color:var(--rose);border-color:var(--rose)">ВРЕМЯ ВЫШЛО</div>',1800);ending=true;setTimeout(endMatch,1900);return}
+ if(!S.open||VAN())hud();
+ if(t%30==25){const free=CELLS.map((c,i)=>i).filter(i=>!own[i].length);if(free.length){const i=free[(t*7)%free.length];own[i].push('Синие');addFeed('Kot','закрыл «'+CELLS[i][0]+'»');if(S.mom.rival){if(VAN())vChat('[Бинго] <b style="color:#4C9BFF">Синие</b> закрыли «'+CELLS[i][0]+'»');else mom(`${item(i,26)}<div><b>Синие закрыли клетку</b><span>${CELLS[i][0]}</span></div>`,'',2600,T['Синие'])}if(S.open)render();else hud()}}},1000);
+
+/* палитра и карточки решений */
+[['Ночь','#12102A','фон',1],['Панель','#1E1B40','окна',1],['Выступ','#2A2758','кнопки, клетки',1],['Золото','#FFC93C','главное действие, монеты',0],['Мята','#4ADE80','готово, старт',0],['Небо','#4CC2FF','лобби, подсказки',0],['Роза','#FF5D73','опасное, ивенты',0],['Красные','#FF5D5D','команда',0],['Синие','#4C9BFF','команда',0],['Жёлтые','#FFD84C','команда',0]]
+ .forEach(s=>{$('swatches').insertAdjacentHTML('beforeend',`<div class="swt" style="background:${s[1]};color:${s[3]?'#F4F1FF':'#12102A'}"><b>${s[0]}</b> ${s[1]}<br>${s[2]}</div>`)});
+const ideas=[
+["Стиль «ночь и золото»","Одна узнаваемая тема: тёмно-фиолетовый фон, золото для главного, пиксельные панели с твёрдой тенью."],
+["Одна клавиша B","Нажал: меню. Зажал во время матча: карточка поверх игры. Клавиша K и отдельная клавиша Бинго больше не нужны."],
+["«Стол» в лобби","Правила игры одной фразой, команды, кнопка «Я готов». Игрок до старта понимает, во что играет."],
+["Сборка игры из наборов","Классика, Захват, Блиц, Вслепую, Переполох. Ведущему хватает одного клика и кнопки СТАРТ."],
+["Модули переключателями","Задания, магазин, пакости, ивенты, награды включаются для каждой игры отдельно. Выключенное видно серым."],
+["Моменты на экране","Короткие всплывашки и печать «БИНГО!». Временные, каждая отключается в настройках."],
+["Церемония после матча","Победитель, пьедестал со скинами, три награды по очереди, потом итоги и картинка, которой можно поделиться."],
+["Пьедестал победителей","После матча победитель со своим скином выходит на первое место пьедестала. Второе и третье место уже стоят."],
+["Первые 60 секунд","Три-четыре подсказки по одной фразе вместо инструкции. Ведущему своя подсказка."],
+["Один мод и английский","Свести три файла в один, убрать зависимость от нашего сервера, перевести окна на английский."],
+["Шутки в отдельный набор","Наши внутренние задания про чат вынести в необязательный набор заданий."],
+["Название Bingo Night","Рабочее название подходит. Если нет, напиши своё."],
+["Три уровня: без мода тоже играют","Без мода всё главное работает на штатных окнах игры, с набором текстур в нашем стиле, с модом полный интерфейс."],
+["Редактор стартового набора","Сетка набора слева, предметы справа, количество кнопками, готовые наборы, выдача игроку или сундуком на команду."],
+["Справочник предметов","Свой справочник вместо JEI: проще всего, крафт, сундуки с шансом, мобы, торговля с уровнем и ценой, где в мире."],
+["Панели на экране","Карточка слева сверху, счёт справа, полоса времени сверху, ивент под ней, над инвентарём координаты, время дня и метка. Каждая панель включается и двигается."],
+["Продолжить матч","После конца матча ведущий может вернуть всех в тот же матч на 5, 10 или 15 минут. Во время матча так же добавляется время."],
+["Задания по категориям","Больше простых заданий, 9 категорий и 3 сложности. Ведущий собирает набор под свою компанию."],
+["Редактор ивентов","Ивенты настраиваются в лобби: что происходит, кому, шанс, длительность, как часто."],
+["Метка только по карте","Точка видна, пока есть карта лагеря или склада, и показывается с разбросом 5 блоков."],
+["Титулы и персонализация","Переходящие титулы перед ником за первое место по статистике, вечные титулы за достижения, выбор титула, эффекта, цвета ника, эффекта победы и звука клетки."],
+["Известные челленджи","«Пол это лава», «Обмен местами», MLG с ведром, спидран в Незер и другие: ивентами, заданиями и клетками Бинго."]];
+const picked=new Set();window.picked=[];
+ideas.forEach(([tt,d],i)=>{const c=document.createElement('div');c.className='c';c.innerHTML=`<h3>${i+1}. ${tt}</h3><p>${d}</p><button class="yes">Да</button>`;
+ c.querySelector('button').onclick=e=>{picked.has(i+1)?picked.delete(i+1):picked.add(i+1);e.target.classList.toggle('on');window.picked=[...picked].sort((a,b)=>a-b);$('cnt').textContent=picked.size;$('list').textContent=window.picked.map(n=>n+'. '+ideas[n-1][0]).join(', ')};
+ $('ideas').appendChild(c)});
+
+resetMatch(false);setRole(true);setCtx('lobby');setClient('mod');$('toast').className='toast';
+</script>
+</body></html>

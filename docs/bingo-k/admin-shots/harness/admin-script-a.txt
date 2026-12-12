@@ -1,0 +1,164 @@
+login
+command
+open
+# --- Основное
+click 495,87
+click 283,273
+click 532,220
+click 532,220
+click 532,220
+shot a01-general-unsaved-light
+dump draft
+key KEY_S ctrl
+wait 80
+shot a02-general-saved-light
+file admin.json
+dump notice
+close
+command
+open
+dump saved
+shot a03-general-reopened-light
+# --- Квесты
+section QUEST
+click 100,120
+click 537,148
+click 537,148
+click 220,144
+shot a04-quests-unsaved-light
+key KEY_S ctrl
+wait 80
+file admin.json
+close
+command
+open
+section QUEST
+shot a05-quests-reopened-light
+# --- Цены
+section PRODUCT
+click 100,144
+click 537,148
+click 537,148
+click 537,170
+click 537,170
+click 537,170
+shot a06-prices-unsaved-light
+key KEY_S ctrl
+wait 80
+file admin.json
+close
+command
+open
+section PRODUCT
+click 100,144
+shot a07-prices-reopened-light
+# --- Награды
+section PODIUM
+click 442,84
+click 442,84
+shot a08-rewards-unsaved-light
+key KEY_S ctrl
+wait 80
+file admin.json
+# --- Ивенты
+section EVENT
+click 30,74
+shot a09-name-prompt-template
+type Ночной
+key KEY_RETURN
+click 50,268
+shot a10-name-prompt-event
+type Спешка
+key KEY_RETURN
+shot a11-event-step1
+click 380,58
+shot a12-event-step2-effects
+click 490,82
+shot a13-effect-picker
+click 140,108
+shot a14-effect-added
+click 450,58
+click 480,87
+key KEY_BACKSPACE
+key KEY_BACKSPACE
+type 1
+key KEY_RETURN
+shot a15-event-step3-1s
+click 520,58
+shot a16-event-step4-check
+click 340,158
+wait 30
+dump notice
+shot a17-test-running
+click 340,158
+click 480,158
+key KEY_S ctrl
+wait 120
+file events.json
+dump notice
+shot a18-events-saved
+close
+command
+open
+section EVENT
+dump saved
+click 248,57
+shot a19-events-reopened
+click 100,157
+click 310,58
+click 500,86
+shot a20-rename-prompt
+type Б
+key KEY_RETURN
+click 50,268
+type Вторая
+key KEY_RETURN
+click 20,161
+shot a21-two-events-reordered
+key KEY_S ctrl
+wait 150
+file events.json
+dump notice
+shot a22-events-saved-2
+# --- несохранённые при выходе
+section GENERAL
+click 495,87
+key KEY_ESCAPE
+shot a23-exit-prompt
+click 284,185
+key KEY_Z ctrl
+dump draft
+key KEY_Z ctrl
+click 20,30
+section QUEST
+click 100,95
+click 140,266
+shot a24-quests-bulk-unsaved
+key KEY_Z ctrl
+key KEY_Z ctrl
+theme DARK
+section GENERAL
+shot a30-general-dark
+section QUEST
+shot a31-quests-dark
+section PRODUCT
+shot a32-prices-dark
+section EVENT
+shot a33-events-dark
+click 380,58
+shot a34-events-effects-dark
+section PODIUM
+shot a35-rewards-dark
+theme INDIGO
+section GENERAL
+shot a40-general-indigo
+section QUEST
+shot a41-quests-indigo
+section PRODUCT
+shot a42-prices-indigo
+section EVENT
+click 520,58
+shot a43-events-check-indigo
+section PODIUM
+shot a44-rewards-indigo
+quit

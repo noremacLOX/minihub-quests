@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.dress_armor_stand",
+      "fallback": "Dress an Armor Stand"
+    },
+    "item": "minecraft:armor_stand"
+  },
+  "scoreboardName": "mh_dress_armor_stand",
+  "min": 1,
+  "relative": false,
+  "permanent": true
+}

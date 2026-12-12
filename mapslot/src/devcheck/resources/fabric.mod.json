@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "minihub_mapslot_devcheck",
+  "version": "0",
+  "environment": "client",
+  "entrypoints": {"client": ["dev.minihub.mapslot.devcheck.DevCheck"]},
+  "depends": {"minihub_mapslot": "*"}
+}

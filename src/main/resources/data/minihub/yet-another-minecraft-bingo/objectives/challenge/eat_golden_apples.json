@@ -1,0 +1,13 @@
+{
+  "type": "stats",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.eat_golden_apples",
+      "fallback": "Eat 6 Golden Apples"
+    },
+    "item": "minecraft:golden_apple"
+  },
+  "statType": "minecraft:used",
+  "statName": "minecraft:golden_apple",
+  "min": 6
+}

@@ -1,0 +1,12 @@
+{
+  "type": "advancement",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.tame_three",
+      "fallback": "Tame a Wolf, a Cat and a Parrot"
+    },
+    "item": "minecraft:bone"
+  },
+  "advancement": "minihub:bingo/tame_three",
+  "permanent": true
+}

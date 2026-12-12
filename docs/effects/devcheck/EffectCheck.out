@@ -1,0 +1,24 @@
+ok   encode 16x32 size 1727
+ok   decode frames
+ok   round trip pixels
+ok   canonical is stable
+ok   hash stable
+ok   canonical strips nothing extra
+ok   reject garbage: Это не PNG
+ok   reject empty frames: Пустой кадр 1
+ok   fit 32x32 -> 1 frame
+ok   def valid
+ok   bad name rejected
+ok   non whitelisted particle rejected
+ok   motion clamped
+ok   file round trip
+ok   version refused: Версия файла не поддерживается: 9
+ok   format refused
+ok   size refused
+ok   aura FEET finite -0.025368523721584,0.12576643697719553,0.29275422686691355
+ok   aura RING finite -0.7,0.9900000000000001,2.5717582782094415E-16
+ok   aura HALO finite -0.11742645786248018,2.0697095979615634,-0.3614014761921583
+ok   aura TRAIL finite 0.0,0.0,0.0
+ok   aura BEHIND finite 0.7200000000000001,1.23,-0.03167551741717038
+ok   aura SWARM finite 0.4669882821000032,1.4088732393289658,-0.0017231411428160763
+ALL OK

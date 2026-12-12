@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.explored_map",
+      "fallback": "Fully Explored Map"
+    },
+    "item": "minecraft:filled_map"
+  },
+  "scoreboardName": "mh_explored_map",
+  "min": 1,
+  "relative": false,
+  "permanent": true
+}

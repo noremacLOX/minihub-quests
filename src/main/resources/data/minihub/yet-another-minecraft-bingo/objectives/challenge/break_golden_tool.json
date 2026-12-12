@@ -1,0 +1,46 @@
+{
+  "type": "one_of",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.break_golden_tool",
+      "fallback": "Break a Golden Tool"
+    },
+    "item": "minecraft:golden_pickaxe",
+    "itemNbt": "{Damage:31}",
+    "itemComponents": {
+      "minecraft:damage": 31
+    }
+  },
+  "objectives": [
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_axe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_pickaxe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_shovel"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_sword"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_spear"
+    }
+  ]
+}

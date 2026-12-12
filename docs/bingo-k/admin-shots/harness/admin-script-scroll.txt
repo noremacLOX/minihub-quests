@@ -1,0 +1,52 @@
+login
+command
+open
+section QUEST
+scroll 100,150 -3
+dump qScroll
+drag 233,90 233,225
+dump qScroll
+shot b01-quests-scrolled-end
+key KEY_HOME
+dump qScroll
+key KEY_PAGEDOWN
+dump qScroll
+key KEY_END
+dump qScroll
+key KEY_UP
+dump qScroll
+scroll 100,150 3
+dump qScroll
+section PRODUCT
+scroll 100,150 -10
+dump pScroll
+drag 233,90 233,225
+dump pScroll
+shot b02-prices-scrolled-end
+key KEY_PAGEUP
+dump pScroll
+key KEY_END
+dump pScroll
+section EVENT
+click 50,268
+type A
+key KEY_RETURN
+click 118,268
+click 118,268
+click 118,268
+click 118,268
+click 118,268
+click 118,268
+click 118,268
+scroll 100,200 -2
+dump eScroll
+drag 265,150 265,250
+dump eScroll
+key KEY_HOME
+dump eScroll
+key KEY_PAGEDOWN
+dump eScroll
+key KEY_END
+dump eScroll
+shot b03-events-scrolled-end
+quit

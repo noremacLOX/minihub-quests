@@ -1,0 +1,12 @@
+{
+  "type": "stats",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.kill_wolf",
+      "fallback": "Kill a Wolf"
+    },
+    "item": "minecraft:wolf_spawn_egg"
+  },
+  "statType": "minecraft:killed",
+  "statName": "minecraft:wolf"
+}

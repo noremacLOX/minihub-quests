@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.eat_whole_cake",
+      "fallback": "Eat a Whole Cake Alone"
+    },
+    "item": "minecraft:cake"
+  },
+  "scoreboardName": "mh_eat_whole_cake",
+  "min": 1,
+  "relative": false,
+  "permanent": true
+}

@@ -1,0 +1,6 @@
+{
+  "quest_stamp": {
+    "subtitle": "subtitles.minihub_quests_hud.quest_stamp",
+    "sounds": ["minihub_quests_hud:quest_stamp"]
+  }
+}

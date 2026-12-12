@@ -1,0 +1,14 @@
+{
+  "type": "scoreboard",
+  "display": {
+    "name": {
+      "translate": "minihub.bingo.stained_glass_6",
+      "fallback": "6 Different Stained Glass Blocks"
+    },
+    "item": "minecraft:light_blue_stained_glass"
+  },
+  "scoreboardName": "mh_stained_glass_6",
+  "min": 6,
+  "relative": false,
+  "permanent": true
+}
